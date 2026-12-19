@@ -139,6 +139,11 @@ dialog.hoja[open]{animation:sube .32s cubic-bezier(.22,.75,.25,1)}
 .entrar p{margin:0 0 8px;color:var(--mute)}
 .entrar label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
 .entrar input{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;color:var(--tx)}
+.campo-pass{position:relative;display:block}
+.campo-pass input{width:100%;padding-right:54px}
+.ojo{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:10px;color:var(--mute);cursor:pointer}
+.ojo:hover,.ojo:focus-visible{color:var(--tx)}
+.ojo svg{width:23px;height:23px}
 .entrar .alt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .entrar .alt a,.entrar .alt button{text-decoration:none;background:none;border:0;color:var(--g);font-weight:600;font-size:14px;padding:8px 0}
 .aviso{font-size:14px;color:var(--rojo);min-height:20px}
@@ -196,7 +201,6 @@ dialog.hoja[open]{animation:sube .32s cubic-bezier(.22,.75,.25,1)}
 .seg button i{font-style:normal;opacity:.65;font-weight:500}
 .seg .on{background:var(--g);color:#0E0E0E}
 .tk{color:var(--g)}.sintk{color:var(--rojo)}
-.demo{background:var(--oro);color:#0E0E0E;font-size:12px;font-weight:600;text-align:center;padding:4px}
 .carga{padding:40px 0;text-align:center;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -247,16 +251,12 @@ function cargarLeaflet() {
 function capas(L, m) { m.attributionControl.setPrefix(false); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m); }
 const SECTORES = ['Peluquería o estética','Clínica o salud','Restaurante o bar','Comercio','Otro'];
 
-let sb = null, DEMO = false, usuario = null;
+let sb = null, usuario = null;
 const S = { clientes: [], contactos: [], proyectos: [], actividades: [], etiquetas: [], cliente_etiquetas: [], gastos: [], cobros: [], ajustes: null };
 /* Bandeja de revisiones gratis (tabla solicitudes_revision) y avisos push */
 const VAPID_PUB = 'BJeYtNEEOmlNhSKsuBjDxkodKD-CxW8IieFibaT4gui6XEQ3_sKupS5EkowCDqR4xku93QlfvT1MeU0bdxg-6RE';
 const SOL = { lista: [], nuevas: 0, cargado: false, faltaTabla: false, filtro: 'todas', esAdmin: null, error: '' };
 const SOL_EST = { nueva: 'Nueva', leida: 'Leída', atendida: 'Atendida' };
-function SOL_DEMO() { const h = Date.now(), at = m => new Date(h - m * 60000).toISOString(); return [
-  { id: uid(), creado_en: at(35), nombre: 'Marina López', negocio: 'Peluquería Marina', ciudad: 'Alicante', contacto: '600 111 222 · marina@example.com', telefono: '600 111 222', correo: 'marina@example.com', servicio: 'Revisión gratis', sector: 'Peluquería o estética', web: '', mensaje: 'No aparezco en Google Maps cuando buscan peluquería en mi barrio.', idioma: 'es', estado: 'nueva', leida_en: null },
-  { id: uid(), creado_en: at(1560), nombre: 'Toni Sala', negocio: 'Bar La Explanada', ciudad: 'Alicante', contacto: '600 555 666', telefono: '600 555 666', correo: '', servicio: 'SEO local, puesta a punto (Google y Apple Maps)', sector: 'Restaurante o bar', web: '', mensaje: '', idioma: 'es', estado: 'leida', leida_en: at(1500) },
-  { id: uid(), creado_en: at(3000), nombre: 'Lucía Gil', negocio: 'Estética Luz', ciudad: 'Elche', contacto: '600 999 000', telefono: '600 999 000', correo: '', servicio: 'Web de presentación', sector: 'Peluquería o estética', web: '', mensaje: 'Quiero una web sencilla con reservas.', idioma: 'es', estado: 'atendida', leida_en: at(2940) } ]; }
 const UI = Object.assign({ q: '', filtro: 'activos', semana: 0, mfiltro: 'todo', etq: '', metq: '', sector: 'Peluquería o estética' }, (() => { try { const u = JSON.parse(localStorage.getItem('lnPanelUI')) || {}; return { q: u.q || '', filtro: u.filtro || 'activos', mfiltro: u.mfiltro || 'todo', etq: u.etq || '', metq: u.metq || '', sector: u.sector || 'Peluquería o estética' }; } catch (e) { return {}; } })());
 const guardarUI = () => { try { localStorage.setItem('lnPanelUI', JSON.stringify({ q: UI.q, filtro: UI.filtro, mfiltro: UI.mfiltro, etq: UI.etq, metq: UI.metq, sector: UI.sector })); } catch (e) {} };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -320,6 +320,8 @@ const I = {
   bandeja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H9l1.2 2h3.6l1.2-2h5.5"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  ojo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  ojoNo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M10.6 6.2A9.4 9.4 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3 3.5M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
   buscar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   mapa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -329,7 +331,6 @@ const I = {
 /* ---------- datos ---------- */
 const API = {
   async cargar() {
-    if (DEMO) return;
     const tablas = ['clientes', 'contactos', 'proyectos', 'actividades', 'etiquetas', 'cliente_etiquetas', 'gastos', 'cobros'];
     const aj = await sb.from('ajustes').select('*').eq('id', 1).maybeSingle(); if (!aj.error) S.ajustes = aj.data;
     const r = await Promise.all(tablas.map(t => sb.from(t).select('*').order('creado', { ascending: false }).limit(5000)));
@@ -339,32 +340,28 @@ const API = {
     for (const t of ['clientes', 'contactos', 'proyectos', 'actividades', 'gastos', 'cobros']) for (const x of S[t].filter(x => x.borrado && new Date(x.borrado) < lim)) { try { await API.eliminar(t, x.id); } catch (e) {} }
   },
   async crear(t, fila) {
-    if (DEMO) { const f = { id: uid(), creado: new Date().toISOString(), ...fila }; S[t].unshift(f); return f; }
     const { data, error } = await sb.from(t).insert(fila).select().single();
     if (error) throw error; S[t].unshift(data); return data;
   },
   async cambiar(t, id, cambios) {
     const i = S[t].findIndex(x => x.id === id);
-    if (DEMO) { S[t][i] = { ...S[t][i], ...cambios }; return S[t][i]; }
     const { data, error } = await sb.from(t).update(cambios).eq('id', id).select().single();
     if (error) throw error; S[t][i] = data; return data;
   },
   async etiquetar(cliente_id, etiqueta_id) {
     const f = { cliente_id, etiqueta_id, creado: new Date().toISOString() };
-    if (!DEMO) { const { error } = await sb.from('cliente_etiquetas').insert({ cliente_id, etiqueta_id }); if (error) throw error; }
+    { const { error } = await sb.from('cliente_etiquetas').insert({ cliente_id, etiqueta_id }); if (error) throw error; }
     S.cliente_etiquetas.push(f);
   },
   async desetiquetar(cliente_id, etiqueta_id) {
-    if (!DEMO) { const { error } = await sb.from('cliente_etiquetas').delete().eq('cliente_id', cliente_id).eq('etiqueta_id', etiqueta_id); if (error) throw error; }
+    { const { error } = await sb.from('cliente_etiquetas').delete().eq('cliente_id', cliente_id).eq('etiqueta_id', etiqueta_id); if (error) throw error; }
     S.cliente_etiquetas = S.cliente_etiquetas.filter(x => !(x.cliente_id === cliente_id && x.etiqueta_id === etiqueta_id));
   },
   async ajustes(cambios) {
-    if (DEMO) { S.ajustes = { ...AJ(), ...cambios }; return S.ajustes; }
     const { data, error } = await sb.from('ajustes').upsert({ id: 1, ...cambios, actualizado: new Date().toISOString() }).select().single();
     if (error) throw error; S.ajustes = data; return data;
   },
   async cargarSolicitudes() {
-    if (DEMO) { SOL.lista = SOL_DEMO(); SOL.cargado = true; SOL.faltaTabla = false; SOL.esAdmin = true; SOL.error = ''; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length; return; }
     /* Sin ser administrador, la seguridad por filas devuelve la bandeja vacía sin dar error: se comprueba aparte para poder decirlo */
     try { const adm = await sb.rpc('es_admin'); SOL.esAdmin = adm.error ? null : adm.data === true; } catch (e) { SOL.esAdmin = null; }
     try {
@@ -381,18 +378,17 @@ const API = {
   },
   async cambiarSolicitud(id, cambios) {
     const i = SOL.lista.findIndex(x => x.id === id); if (i < 0) return;
-    if (DEMO) { SOL.lista[i] = { ...SOL.lista[i], ...cambios }; }
-    else { const { data, error } = await sb.from('solicitudes_revision').update(cambios).eq('id', id).select().single(); if (error) throw error; SOL.lista[i] = data; }
+    { const { data, error } = await sb.from('solicitudes_revision').update(cambios).eq('id', id).select().single(); if (error) throw error; SOL.lista[i] = data; }
     SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
   },
   async borrarSolicitud(id) {
-    if (!DEMO) { const { error } = await sb.from('solicitudes_revision').delete().eq('id', id); if (error) throw error; }
+    { const { error } = await sb.from('solicitudes_revision').delete().eq('id', id); if (error) throw error; }
     SOL.lista = SOL.lista.filter(x => x.id !== id); SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
   },
   async papelera(t, id) { return API.cambiar(t, id, { borrado: new Date().toISOString() }); },
   async restaurar(t, id) { return API.cambiar(t, id, { borrado: null }); },
   async eliminar(t, id) {
-    if (!DEMO) { const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; }
+    { const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; }
     S[t] = S[t].filter(x => x.id !== id);
     if (t === 'etiquetas') S.cliente_etiquetas = S.cliente_etiquetas.filter(x => x.etiqueta_id !== id);
     if (t === 'clientes') ['contactos', 'proyectos', 'actividades', 'cliente_etiquetas'].forEach(k => S[k] = S[k].filter(x => x.cliente_id !== id));
@@ -453,7 +449,6 @@ async function moverPapelera(t, id) {
 
 /* ---------- arranque y acceso ---------- */
 async function iniciar() {
-  if (location.hash === '#demo') return entrarDemo();
   if (!window.supabase) { pintarEntrar('No se ha podido cargar. Revisa la conexión y vuelve a abrir.'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lnContactos' } });
   const { data } = await sb.auth.getSession();
@@ -467,13 +462,14 @@ function pintarEntrar(msg = '', registro = false) {
     <h1>${registro ? 'Crea tu cuenta' : 'Tus contactos'}</h1>
     <p>${registro ? 'Solo la primera vez. Después el registro queda cerrado para cualquier otra persona.' : 'Clientes, personas y agenda, solo para ti.'}</p>
     <label>Correo<input name="email" type="email" autocomplete="username" required></label>
-    <label>Contraseña<input name="pass" type="password" autocomplete="${registro ? 'new-password' : 'current-password'}" minlength="${registro ? 10 : 1}" required></label>
-    ${registro ? '<label>Repite la contraseña<input name="pass2" type="password" autocomplete="new-password" required></label>' : ''}
+    <label>Contraseña<span class="campo-pass"><input name="pass" type="password" autocomplete="${registro ? 'new-password' : 'current-password'}" minlength="${registro ? 10 : 1}" required><button class="ojo" type="button" aria-label="Ver la contraseña" aria-pressed="false">${I.ojo}</button></span></label>
+    ${registro ? `<label>Repite la contraseña<span class="campo-pass"><input name="pass2" type="password" autocomplete="new-password" required><button class="ojo" type="button" aria-label="Ver la contraseña" aria-pressed="false">${I.ojo}</button></span></label>` : ''}
     <button class="btn ancho" type="submit">${registro ? 'Crear cuenta' : 'Entrar'}</button>
     <div class="aviso" role="status">${esc(msg)}</div>
-    <div class="alt"><button type="button" id="b-modo">${registro ? 'Ya tengo cuenta' : 'Crear mi cuenta (primera vez)'}</button><button type="button" id="b-demo">Ver demostración</button><a href="../">Volver a la web</a></div>
+    <div class="alt"><button type="button" id="b-modo">${registro ? 'Ya tengo cuenta' : 'Crear mi cuenta (primera vez)'}</button><a href="../">Volver a la web</a></div>
   </form></div>`;
   const f = $('#f-entrar'), av = f.querySelector('.aviso');
+  f.querySelectorAll('.ojo').forEach(b => b.onclick = () => { const i = b.parentElement.querySelector('input'); const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? I.ojoNo : I.ojo; b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); b.setAttribute('aria-pressed', ver ? 'true' : 'false'); i.focus(); });
   $('#b-modo').onclick = () => pintarEntrar('', !registro);
   /* Solo existe una cuenta: si aún no hay ninguna, se abre directamente el registro; en cuanto la tuya está creada, el botón desaparece (y el servidor lo bloquea igualmente) */
   if (sb && !registro) sb.rpc('registro_abierto').then(({ data }) => {
@@ -481,7 +477,6 @@ function pintarEntrar(msg = '', registro = false) {
     else if (data === true) pintarEntrar('Es la primera vez: crea tu cuenta de administrador para entrar en tu panel.', true);
   }).catch(() => {});
   if (sb && registro) sb.rpc('registro_abierto').then(({ data }) => { if (data === false) pintarEntrar('El registro está cerrado: la cuenta de administrador ya existe. Entra con tu correo y tu contraseña.'); }).catch(() => {});
-  $('#b-demo').onclick = () => { location.hash = 'demo'; entrarDemo(); };
   f.onsubmit = async e => {
     e.preventDefault(); av.className = 'aviso';
     const email = f.email.value.trim(), pass = f.pass.value;
@@ -515,7 +510,7 @@ function pintarEntrar(msg = '', registro = false) {
 }
 async function abrirApp() {
   document.body.classList.add('dentro');
-  if (!DEMO) try { localStorage.setItem('lnYo', '1'); } catch (e) {} /* tus visitas a la web no cuentan en las estadísticas */
+  try { localStorage.setItem('lnYo', '1'); } catch (e) {} /* tus visitas a la web no cuentan en las estadísticas */
   app.innerHTML = '<div class="carga">Cargando…</div>';
   try { await API.cargar(); } catch (e) {
     const m = String(e.message || '');
@@ -523,40 +518,8 @@ async function abrirApp() {
     return;
   }
   await API.cargarSolicitudes(); solTiempoReal();
-  if (!location.hash || location.hash === '#demo') location.hash = 'hoy'; else pintar();
+  if (!location.hash) location.hash = 'hoy'; else pintar();
 }
-function entrarDemo() {
-  DEMO = true; usuario = { email: 'demo' };
-  const h = hoyIni(), at = (d, hh, mm = 0) => { const x = masDias(h, d); x.setHours(hh, mm); return x.toISOString(); };
-  const c = (nombre, sector, estado, ciudad, origen = 'manual') => ({ id: uid(), nombre, sector, estado, ciudad, origen, web: '', notas: '', creado: at(-3, 9) });
-  const c1 = c('Peluquería Marina', 'Peluquería o estética', 'nuevo', 'Alicante', 'formulario'), c2 = c('Clínica Dental Postiguet', 'Clínica o salud', 'reunion', 'Alicante'),
-        c3 = c('Bar La Explanada', 'Restaurante o bar', 'propuesta', 'Alicante'), c4 = c('Ferretería Benacantil', 'Comercio', 'cliente', 'San Vicente'), c5 = c('Estética Luz', 'Peluquería o estética', 'contactado', 'Elche');
-  [[c1, 38.3467, -0.4843, 'C/ San Vicente 12'], [c2, 38.3428, -0.4762, 'Av. de Niza 3'], [c3, 38.3409, -0.4842, 'Explanada de España 8'], [c4, 38.4009, -0.5262, 'C/ Mayor 20'], [c5, 38.2669, -0.6985, 'C/ Corredora 5']].forEach(([c, lat, lng, d]) => Object.assign(c, { lat, lng, direccion: d }));
-  const o1 = c('Barbería Castaños', 'Peluquería o estética', 'prospecto', 'Alicante'), o2 = c('Café Rambla', 'Restaurante o bar', 'prospecto', 'Alicante');
-  Object.assign(o1, { lat: 38.3448, lng: -0.4868, direccion: 'C/ Castaños 30', origen: 'mapa', telefono_negocio: '965 123 456' }); Object.assign(o2, { lat: 38.3436, lng: -0.4851, direccion: 'Rambla de Méndez Núñez 15', origen: 'mapa' });
-  const e = (nombre, color, tarea_tipo, tarea_titulo, tarea_dias) => ({ id: uid(), nombre, color, tarea_tipo, tarea_titulo, tarea_dias, creado: at(-5, 9) });
-  const e1 = e('Visitar hoy', '#E5A45F', 'visita', 'Visitar', 0), e2 = e('Sin web', '#16C172', 'llamada', 'Ofrecer web a', 2), e3 = e('Ficha de Google floja', '#7FB2E5', 'visita', 'Enseñar la revisión gratis a', 3), e4 = e('Prioridad alta', '#E0796B');
-  S.etiquetas = [e1, e2, e3, e4];
-  S.cliente_etiquetas = [[o1, e1], [o1, e2], [o2, e3], [c3, e4], [c5, e2]].map(([cl, et]) => ({ cliente_id: cl.id, etiqueta_id: et.id }));
-  const c6 = c('Clínica Dental Murcia Centro', 'Clínica o salud', 'reunion', 'Murcia'); Object.assign(c6, { lat: 37.9847, lng: -1.1285, direccion: 'Gran Vía 10' });
-  S.ajustes = { id: 1, casa_lat: 38.3530, casa_lng: -0.4905, casa_texto: 'Tu punto de salida (ejemplo)', euros_km: 0.26, ida_vuelta: true, radio_km: 30 };
-  const g = (cl, tipo, concepto, importe, extra = {}) => ({ id: uid(), cliente_id: cl.id, tipo, concepto, importe, fecha: at(-2, 12).slice(0, 10), creado: at(-2, 12), ...extra });
-  S.gastos = [g(c6, 'tren', 'Tren Alicante–Murcia ida y vuelta', 24.6, { viaje: 'Viaje a Murcia', fuera_zona: true, cobrar: true }), g(c6, 'taxi', 'Taxi estación–clínica', 9.5, { viaje: 'Viaje a Murcia', fuera_zona: true, cobrar: true }), g(c2, 'km', 'Coche', 2.08, { km: 8 }), g(c2, 'parking', 'Parking', 2.4)];
-  S.clientes = [c1, c2, c3, c4, c5, o1, o2, c6];
-  const p = (cl, nombre, cargo, telefono, correo, principal = true) => ({ id: uid(), cliente_id: cl.id, nombre, cargo, telefono, correo, principal });
-  S.contactos = [p(c1, 'Marina López', 'Dueña', '600 111 222', 'marina@example.com'), p(c2, 'Dr. Javier Ruiz', 'Director', '600 333 444', 'javier@example.com'), p(c2, 'Ana Pérez', 'Recepción', '965 000 111', '', false),
-    p(c3, 'Toni Sala', 'Gerente', '600 555 666', ''), p(c4, 'Rosa Ibáñez', 'Propietaria', '600 777 888', 'rosa@example.com'), p(c5, 'Lucía Gil', 'Dueña', '600 999 000', '')];
-  S.proyectos = [{ id: uid(), cliente_id: c4.id, tipo: 'seo', titulo: 'SEO local Google y Apple Maps', estado: 'en_curso', importe: 390, mensual: 180, inicio: at(-20, 9).slice(0, 10) },
-    { id: uid(), cliente_id: c3.id, tipo: 'web', titulo: 'Web de presentación', estado: 'propuesta', importe: 1200 }];
-  S.cobros = [{ id: uid(), cliente_id: c4.id, proyecto_id: S.proyectos[0].id, fecha: at(-20, 9).slice(0, 10), concepto: 'SEO local Google y Apple Maps · Puesta a punto', base: 390, iva_pct: 21, irpf_pct: 0, cobrado: true, factura: '', creado: at(-20, 9) }];
-  const a = (cl, tipo, titulo, fecha, hecho = false, extra = {}) => ({ id: uid(), cliente_id: cl.id, tipo, titulo, fecha, hecho, creado: at(-2, 10), ...extra });
-  S.actividades = [a(c1, 'tarea', 'Enviar revisión gratis a Peluquería Marina', at(-1, 18)), a(c2, 'reunion', 'Reunión en la clínica', at(0, 11, 30), false, { lugar: 'Av. Alfonso X, Alicante', duracion_min: 45 }),
-    a(c3, 'llamada', 'Llamar para cerrar la propuesta', at(0, 17)), a(c5, 'whatsapp', 'Mandar ejemplos de webs', at(2, 10)), a(c4, 'tarea', 'Informe mensual SEO', at(4, 9)),
-    a(c4, 'nota', 'Le encantó el resultado del primer mes', at(-5, 12), true), a(c2, 'llamada', 'Primera llamada, interesado en web y SEO', at(-3, 10), true)];
-  S.actividades.push(a(c2, 'visita', 'Visitar la clínica', at(1, 10)), a(c3, 'visita', 'Pasar por el bar', at(1, 12)));
-  abrirApp();
-}
-
 /* ---------- navegación ---------- */
 addEventListener('hashchange', () => { if (hoja.open) hoja.close(); if (document.body.classList.contains('dentro')) pintar(); });
 function marco(titulo, sub, cuerpo, { atras = false, accion = '' } = {}) {
@@ -564,8 +527,7 @@ function marco(titulo, sub, cuerpo, { atras = false, accion = '' } = {}) {
   const k = cifras(), nh = k.tarde.length + k.hoy.length;
   const ins = { mapa: '', hoy: nh ? `<i class="badge ${k.tarde.length ? '' : 'v'}" aria-label="${nh} pendientes">${nh}</i>` : '', clientes: k.nuevos.length ? `<i class="badge o" aria-label="${k.nuevos.length} nuevos">${k.nuevos.length}</i>` : '', agenda: '' };
   const tab = (id, txt) => `<a href="#${id}" class="${r === id || (id === 'clientes' && r === 'cliente') ? 'on' : ''}" ${r === id ? 'aria-current="page"' : ''}>${I[id]}${ins[id]}<span>${txt}</span></a>`;
-  app.innerHTML = (DEMO ? '<div class="demo">Demostración: datos de ejemplo, no se guarda nada</div>' : '') +
-    `<header class="cab"><div class="cab-f">${atras ? `<button class="ico" type="button" aria-label="Atrás" id="b-atras">${I.atras}</button>` : ''}<h1>${sub ? `<small>${esc(sub)}</small>` : ''}${esc(titulo)}</h1>${accion}<button class="ico salir" type="button" aria-label="Salir" id="b-salir">${I.salir}</button></div></header>
+  app.innerHTML = `<header class="cab"><div class="cab-f">${atras ? `<button class="ico" type="button" aria-label="Atrás" id="b-atras">${I.atras}</button>` : ''}<h1>${sub ? `<small>${esc(sub)}</small>` : ''}${esc(titulo)}</h1>${accion}<button class="ico salir" type="button" aria-label="Salir" id="b-salir">${I.salir}</button></div></header>
     <main>${cuerpo}</main>
     <nav class="tabs" aria-label="Secciones"><div class="tabs-f">${tab('hoy', 'Hoy')}${tab('clientes', 'Clientes')}${tab('mapa', 'Mapa')}<button class="mas-b" type="button" aria-label="Nuevo" id="b-nuevo">${I.plus}</button>${tab('agenda', 'Agenda')}<button class="tab" type="button" id="b-mas">${I.mas}${SOL.nuevas ? `<i class="badge" aria-label="${SOL.nuevas} solicitudes nuevas">${SOL.nuevas}</i>` : ''}<span>Más</span></button></div></nav>`;
   $('#b-nuevo').onclick = menuNuevo;
@@ -620,7 +582,7 @@ const listaO = (filas, vacio) => `<div class="lista">${filas.length ? filas.join
 /* ---------- bandeja de revisiones ---------- */
 let solCanal = null;
 function solTiempoReal() {
-  if (DEMO || !sb || SOL.faltaTabla || solCanal) return;
+  if (!sb || SOL.faltaTabla || solCanal) return;
   try { solCanal = sb.channel('solicitudes-revision').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'solicitudes_revision' }, p => solNueva(p.new)).subscribe(); } catch (e) {}
 }
 function solNueva(x) {
@@ -717,7 +679,6 @@ async function filaPush(endpoint) {
 async function enlazarAvisos() {
   const caja = document.getElementById('push-caja'); if (!caja) return;
   const pinta = html => { caja.innerHTML = html; const on = document.getElementById('b-push-on'), off = document.getElementById('b-push-off'), re = document.getElementById('b-push-retry'); if (on) on.onclick = activarAvisos; if (off) off.onclick = desactivarAvisos; if (re) re.onclick = enlazarAvisos; };
-  if (DEMO) return pinta('<p style="margin:0">Estás en la demostración: aquí los avisos no se guardan y no llegará ninguna notificación. Sal de la demostración, crea tu cuenta de administrador y activa los avisos de verdad.</p>');
   if (SOL.faltaTabla) return pinta('<p style="margin:0">Los avisos se podrán activar cuando la bandeja esté activada en Supabase.</p>');
   if (SOL.esAdmin === false) return pinta('<p style="margin:0">Tu sesión no es la de administrador, así que este móvil no puede guardar avisos. Cierra sesión y entra con tu cuenta de administrador.</p>');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return pinta('<p style="margin:0">Este navegador no admite avisos push. En iPhone, añade el panel a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrelo desde ahí para activarlos.</p>');
@@ -735,7 +696,6 @@ async function enlazarAvisos() {
 }
 async function activarAvisos() {
   const caja = document.getElementById('push-caja');
-  if (DEMO) { toast('En la demostración no se guarda nada.'); enlazarAvisos(); return; }
   try {
     const permiso = await Notification.requestPermission();
     if (permiso !== 'granted') { toast('Sin permiso no pueden llegar los avisos.'); enlazarAvisos(); return; }
@@ -758,7 +718,7 @@ async function activarAvisos() {
 async function desactivarAvisos() {
   try {
     const reg = await regSW(); const sub = await reg.pushManager.getSubscription();
-    if (sub) { if (!DEMO) { const { error } = await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); if (error) throw error; } await sub.unsubscribe(); }
+    if (sub) { const { error } = await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); if (error) throw error; await sub.unsubscribe(); }
     toast('Avisos desactivados en este móvil.');
   } catch (e) { console.error(e); toast('No se han podido desactivar: ' + mensajeErrorPush(e)); }
   enlazarAvisos();
@@ -1150,7 +1110,6 @@ const sumaG = (l, k = 'importe') => l.reduce((s, g) => s + (Number(g[k]) || 0), 
 
 const filaGasto = g => { const c = cliente(g.cliente_id), pend = g.cobrar && !g.cobrado; return `<button class="fila" type="button" data-gasto="${g.id}"><span class="tx"><div class="t">${esc(g.concepto || GTIPO[g.tipo])}${g.km ? ' · ' + esc(fKm(g.km)) : ''}</div><div class="s">${esc([new Date(g.fecha + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }), g.viaje, c && location.hash.indexOf('#cliente') ? c.nombre : '', g.fuera_zona ? 'fuera de zona' : ''].filter(Boolean).join(' · '))}${pend ? ' · <span class="verde">a cobrar</span>' : g.cobrado ? ' · cobrado' : ''}${g.tipo === 'km' ? '' : g.ticket ? ' · <span class="tk">con ticket</span>' : ' · <span class="sintk">sin ticket</span>'}</div></span><b style="font:600 15px var(--hd)">${esc(eur(g.importe))}</b></button>`; };
 /* Tickets: foto o PDF, guardados en privado en tu Supabase */
-const TK = {};
 function comprimir(file) {
   return new Promise(ok => {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return ok(file);
@@ -1161,12 +1120,10 @@ function comprimir(file) {
 }
 async function subirTicket(gid, file) {
   const f = await comprimir(file), ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg', ruta = `${gid}/${Date.now()}.${ext}`;
-  if (DEMO) TK[ruta] = URL.createObjectURL(f);
-  else { const { error } = await sb.storage.from('tickets').upload(ruta, f, { contentType: f.type, upsert: false }); if (error) throw error; }
+  { const { error } = await sb.storage.from('tickets').upload(ruta, f, { contentType: f.type, upsert: false }); if (error) throw error; }
   return API.cambiar('gastos', gid, { ticket: ruta });
 }
 async function verTicket(ruta) {
-  if (DEMO) { if (TK[ruta]) window.open(TK[ruta], '_blank'); else toast('En la demostración no hay ticket real.'); return; }
   const { data, error } = await sb.storage.from('tickets').createSignedUrl(ruta, 300);
   if (error) return toast('No se ha podido abrir el ticket.');
   window.open(data.signedUrl, '_blank');
@@ -1293,19 +1250,6 @@ const NSTAT = { servicios: 'Servicios', caso: 'Caso real', precios: 'Precios', c
   t10: 'Menos de 10 s', t60: '10 s a 1 min', t180: '1 a 3 min', tmas: 'Más de 3 min', es: 'Español', en: 'Inglés', fr: 'Francés', no: 'Noruego', nb: 'Noruego', pt: 'Portugués', ar: 'Árabe', zh: 'Chino' };
 const STATS = {};
 const miles = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-function datosStats(dias) {
-  let x = dias * 7919 + 13; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
-  const serie = []; const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
-  const pasos = dias > 60 ? 12 : dias;
-  for (let i = pasos - 1; i >= 0; i--) { const d = new Date(hoy); if (dias > 60) { d.setDate(1); d.setMonth(d.getMonth() - i); } else d.setDate(d.getDate() - i);
-    const fin = dias > 60 ? 1 : (d.getDay() === 0 || d.getDay() === 6 ? 0.55 : 1); const n = Math.round((dias > 60 ? 260 + i * -14 + rnd() * 90 : 9 + rnd() * 14) * fin); serie.push({ d, n }); }
-  const visitas = serie.reduce((s, v) => s + v.n, 0), k = visitas / 100, f = (l, var_ = true) => l.map(([t, v]) => [t, Math.round(v * k * (var_ ? 0.85 + rnd() * 0.3 : 1))]);
-  return { serie, visitas, seg: Math.round(70 + rnd() * 40), movil: Math.round(68 + rnd() * 12), sol: Math.max(1, Math.round(visitas * (0.018 + rnd() * 0.01))),
-    secciones: f([['precios', 46], ['como-trabajo', 41], ['contacto', 27], ['mapa', 22], ['caso', 15], ['privacidad', 3]]),
-    botones: f([['whatsapp', 6.1], ['lyricist', 4.4], ['llamar', 3.2], ['formulario', 2.4], ['correo', 1.1]]),
-    origen: f([['google', 44], ['directo', 24], ['maps', 14], ['instagram', 11], ['otros', 7]], false),
-    tiempo: f([['t10', 31], ['t60', 29], ['t180', 26], ['tmas', 14]], false), idiomas: f([['es', 86], ['en', 9], ['fr', 5]], false) };
-}
 async function cargarStats(dias) {
   const c = STATS[dias]; if (c && Date.now() - c.t < 60000) return c.st;
   const { data, error } = await sb.rpc('estadisticas', { p_dias: dias }); if (error) throw error;
@@ -1317,14 +1261,13 @@ function vStats() {
   const chips = `<div class="chips" role="group" aria-label="Periodo">${Object.entries(P).map(([k, t]) => `<button type="button" class="chip ${Number(k) === dias ? 'on' : ''}" data-sdias="${k}">${t}</button>`).join('')}</div>`;
   const conectar = () => document.querySelectorAll('[data-sdias]').forEach(b => b.onclick = () => { UI.sdias = Number(b.dataset.sdias); pintar(); });
   const ruta = location.hash;
-  if (DEMO) { pintarStats(datosStats(dias), dias, chips, true); conectar(); return; }
   const c = STATS[dias];
-  if (c) { pintarStats(c.st, dias, chips, false); conectar(); }
+  if (c) { pintarStats(c.st, dias, chips); conectar(); }
   else { marco('Estadísticas', 'Tu web', chips + '<div class="vacio" style="text-align:center;padding:28px">Cargando…</div>', { atras: true }); conectar(); }
-  cargarStats(dias).then(st => { if (location.hash === ruta && (Number(UI.sdias) || 30) === dias && (!c || c.st !== st)) { pintarStats(st, dias, chips, false); conectar(); } })
+  cargarStats(dias).then(st => { if (location.hash === ruta && (Number(UI.sdias) || 30) === dias && (!c || c.st !== st)) { pintarStats(st, dias, chips); conectar(); } })
     .catch(() => { if (location.hash !== ruta || c) return; marco('Estadísticas', 'Tu web', chips + '<div class="vacio" style="text-align:center;padding:28px">No se han podido cargar. Revisa la conexión.</div>', { atras: true }); conectar(); });
 }
-function pintarStats(st, dias, chips, ejemplo) {
+function pintarStats(st, dias, chips) {
   if (!st.visitas) { marco('Estadísticas', 'Tu web', chips + `<div class="lista"><div class="vacio" style="text-align:center;padding:28px 18px">Aún no hay visitas en este periodo.<br>Empezará a contar en cuanto la web esté publicada. Tus propias visitas desde este móvil no cuentan.</div></div>`, { atras: true }); return; }
   const max = Math.max(1, ...st.serie.map(v => v.n)), mm = Math.floor(st.seg / 60), ss = st.seg % 60;
   const W = 340, H = 120, bw = W / Math.max(1, st.serie.length);
@@ -1340,7 +1283,7 @@ function pintarStats(st, dias, chips, ejemplo) {
     <div class="sec"><h2>De dónde llegan</h2></div>${barras(st.origen, st.visitas)}
     <div class="sec"><h2>Cuánto se quedan</h2></div>${barras(st.tiempo, st.visitas)}
     ${(st.idiomas || []).length > 1 ? `<div class="sec"><h2>En qué idioma</h2></div>${barras(st.idiomas, st.visitas)}` : ''}
-    <p class="meta" style="font-size:12.5px;margin:16px 2px 0">${ejemplo ? 'Datos de ejemplo. ' : ''}Sin cookies ni datos personales: se cuentan visitas anónimas, no personas. Tus propias visitas desde este móvil no cuentan. Se borran solas a los 25 meses.</p>`, { atras: true });
+    <p class="meta" style="font-size:12.5px;margin:16px 2px 0">Sin cookies ni datos personales: se cuentan visitas anónimas, no personas. Tus propias visitas desde este móvil no cuentan. Se borran solas a los 25 meses.</p>`, { atras: true });
 }
 /* Resumen para la renta: sale de tus proyectos (pago 50 % al empezar y 50 % al entregar, más cuotas) y de tus gastos.
    Es una estimación para llevar al gestor, no sustituye a los modelos oficiales. */
@@ -1366,17 +1309,6 @@ function movimientosAno(ano, P, G, C) {
   return { ing: ing.sort((a, b) => a.fecha.localeCompare(b.fecha)), gas: gas.sort((a, b) => a.fecha.localeCompare(b.fecha)) };
 }
 function fechaISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function demoRenta(ano) {
-  if (ano !== new Date().getFullYear()) return { ing: [], gas: [] };
-  const cl = D.clientes, P = [], G = [], f = (m, d) => `${ano}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const pr = (i, titulo, estado, importe, mensual, inicio, entrega) => P.push({ id: 'r' + P.length, cliente_id: cl[i % cl.length].id, titulo, estado, importe, mensual, inicio, entrega });
-  pr(3, 'Web de la ferretería', 'entregado', 1200, 0, f(2, 3), f(3, 14)); pr(1, 'Web de la clínica', 'entregado', 1800, 45, f(4, 8), f(5, 20)); pr(0, 'SEO local', 'en_curso', 390, 180, f(9, 1), null); pr(2, 'Carta digital', 'entregado', 900, 0, f(10, 6), f(10, 28));
-  const g = (m, d, tipo, concepto, importe, ticket = true) => G.push({ id: 'g' + G.length, fecha: f(m, d), tipo, concepto, importe, ticket: ticket ? 'x' : null });
-  g(1, 15, 'software', 'Dominio y correo', 48); g(2, 10, 'km', 'Visitas en Alicante', 31.2); g(3, 20, 'cuota', 'Cuota de autónomos (ejemplo)', 86.71); g(5, 12, 'tren', 'Tren a Murcia', 24.6); g(5, 12, 'comida', 'Comida en Murcia', 14.5, false); g(7, 2, 'software', 'Programa de diseño', 132); g(9, 18, 'km', 'Visitas del mes', 46.8); g(10, 9, 'parking', 'Parking', 6.3); g(11, 25, 'telefono', 'Móvil (parte del trabajo)', 72); g(12, 10, 'gestoria', 'Gestoría 4º trimestre', 60.5);
-  const c = (i, fecha, concepto, base, factura, cobrado = true) => ({ id: 'c' + i, proyecto_id: P[i].id, cliente_id: P[i].cliente_id, fecha, concepto, base, iva_pct: 21, irpf_pct: 0, cobrado, factura });
-  const C = [c(0, f(2, 3), 'Web de la ferretería · 50 % al empezar', 600, ano + '-001'), c(0, f(3, 14), 'Web de la ferretería · 50 % al entregar', 600, ano + '-002'), c(3, f(10, 6), 'Carta digital · 50 % al empezar', 450, ano + '-009'), c(3, f(10, 28), 'Carta digital · 50 % al entregar', 450, ano + '-010', false)];
-  return movimientosAno(ano, [...P, ...S.proyectos], [...G, ...S.gastos], [...C, ...S.cobros]);
-}
 /* Plazos trimestrales habituales (IVA e IRPF): si caen en festivo o fin de semana se mueven; confírmalo con tu gestor */
 function plazoProximo(desde = new Date()) {
   const y = desde.getFullYear(), L = [[y, 3, 20, '1er', y], [y, 6, 20, '2º', y], [y, 9, 20, '3er', y], [y + 1, 0, 30, '4º', y], [y, 0, 30, '4º', y - 1]].map(([a, m, d, t, de]) => ({ fin: new Date(a, m, d, 23, 59), ini: new Date(a, m, 1), t, de }));
@@ -1395,7 +1327,7 @@ async function recordarPlazo() {
 }
 function vRenta() {
   const ano = UI.ano || new Date().getFullYear();
-  const { ing, gas } = DEMO ? demoRenta(ano) : movimientosAno(ano, S.proyectos, S.gastos, S.cobros);
+  const { ing, gas } = movimientosAno(ano, S.proyectos, S.gastos, S.cobros);
   const tri = f => Math.floor((Number(f.slice(5, 7)) - 1) / 3), r2 = v => Math.round(v * 100) / 100;
   const sum = (l, fn) => l.reduce((a, x) => a + fn(x), 0), bI = x => x.base, iI = x => x.base * x.iva, rI = x => x.base * (x.irpf || 0);
   const T = [0, 1, 2, 3].map(t => { const li = ing.filter(x => tri(x.fecha) === t), lg = gas.filter(x => tri(x.fecha) === t); const i = sum(li, bI), g = sumaG(lg, 'base'); return { i, iva: sum(li, iI), irpf: sum(li, rI), g, ivs: sumaG(lg, 'iva'), n: i - g }; });
@@ -1406,7 +1338,7 @@ function vRenta() {
   const porTipo = {}; gas.forEach(x => porTipo[x.tipo] = (porTipo[x.tipo] || 0) + x.base);
   const lista = (o, nom) => listaO(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fila"><span class="tx"><div class="t">${esc(nom ? nom(k) : k)}</div></span><b style="font:600 15px var(--hd)">${esc(e0(v))}</b></div>`), 'Nada en este año.');
   const reales = D.cobros.filter(x => x.fecha && x.fecha.slice(0, 4) === String(ano)).sort((a, b) => b.fecha.localeCompare(a.fecha));
-  marco('Resumen para la renta', DEMO ? 'Datos de ejemplo' : (nEst ? 'Con estimaciones' : 'Con tus cobros'), `
+  marco('Resumen para la renta', nEst ? 'Con estimaciones' : 'Con tus cobros', `
     <div class="semana"><button class="ico" type="button" data-ano="-1" aria-label="Año anterior">${I.atras}</button><b>${ano}</b>${ano !== new Date().getFullYear() ? '<button class="chip" type="button" data-ano="0">Este año</button>' : ''}<button class="ico" type="button" data-ano="1" aria-label="Año siguiente">${I.sig}</button></div>
     <div class="kpis dinero" style="margin-top:8px"><div class="kpi"><b>${esc(e0(ti))}</b><span>Ingresos sin IVA</span></div><div class="kpi"><b>${esc(e0(tg))}</b><span>Gastos sin IVA</span></div><div class="kpi verde"><b>${esc(e0(ti - tg))}</b><span>Rendimiento (ingresos − gastos)</span></div><div class="kpi"><b>${esc(e0(tiva))}</b><span>IVA cobrado</span></div>${tirpf ? `<div class="kpi"><b>${esc(e0(tirpf))}</b><span>Retenciones IRPF</span></div>` : ''}<div class="kpi ${pend ? 'rojo' : ''}"><b>${esc(e0(pend))}</b><span>Facturado sin cobrar</span></div></div>
     ${nEst ? `<p class="meta" style="font-size:13px;margin:10px 2px 0"><b style="color:var(--oro)">${nEst} ${nEst === 1 ? 'ingreso es estimado' : 'ingresos son estimados'}</b> porque sus proyectos no tienen cobros apuntados. Apúntalos y saldrá exacto.</p>` : ''}
@@ -1417,7 +1349,7 @@ function vRenta() {
     <p class="meta" style="font-size:12.5px;margin:8px 2px 0">«Cobrado» es el IVA de tus facturas; «pagado», el que llevan tus gastos. La diferencia es lo que, a grandes rasgos, sale en el modelo 303. Tu gestor lo confirma.</p>
     ${plazoHTML(ano)}
     <div class="sec"><h2>Cobros y facturas</h2><span class="n">${reales.length}</span></div>
-    ${listaO(reales.map(x => filaCobro(x, true)), DEMO ? 'En la demostración, los cobros que apuntes aparecerán aquí.' : 'Todavía no has apuntado cobros este año.')}
+    ${listaO(reales.map(x => filaCobro(x, true)), 'Todavía no has apuntado cobros este año.')}
     <button class="btn o ancho" type="button" id="b-cobro" style="margin-top:12px">Apuntar cobro o factura</button>
     <div class="sec"><h2>Ingresos por cliente</h2></div>${lista(porCli)}
     <button class="btn o ancho" type="button" id="b-gasto-g" style="margin-top:22px">Apuntar gasto (cuota, programas, móvil…)</button>
@@ -1669,14 +1601,13 @@ async function cerrarSesion() {
   limpiarPantalla();
   Object.keys(S).forEach(k => S[k] = Array.isArray(S[k]) ? [] : null);
   try { sessionStorage.removeItem('lnScroll'); } catch (e) {}
-  if (DEMO) { DEMO = false; history.replaceState(null, '', location.pathname); location.reload(); return; }
   try { await sb.auth.signOut(); } catch (e) {}
   usuario = null; history.replaceState(null, '', location.pathname); pintarEntrar('Has cerrado la sesión.');
 }
 function menuSalir() {
   hoja.innerHTML = `<form method="dialog"><div class="h"><h2>Salir</h2><button class="ico" value="x" aria-label="Cerrar">✕</button></div>
-    <button class="lnk" type="button" id="s-web">Volver a la web<small>${DEMO ? 'Ir a la página de Lyon Ngundia' : 'Tu sesión sigue abierta en este móvil'}</small></button>
-    <button class="lnk peligro" type="button" id="s-fin">${DEMO ? 'Salir de la demostración' : 'Cerrar sesión'}<small>${DEMO ? 'Volver a la pantalla de entrada' : 'Para volver a entrar te pedirá la contraseña'}</small></button></form>`;
+    <button class="lnk" type="button" id="s-web">Volver a la web<small>Tu sesión sigue abierta en este móvil</small></button>
+    <button class="lnk peligro" type="button" id="s-fin">Cerrar sesión<small>Para volver a entrar te pedirá la contraseña</small></button></form>`;
   $('#s-web').onclick = irALaWeb;
   $('#s-fin').onclick = cerrarSesion;
   hoja.showModal();
@@ -1693,7 +1624,7 @@ function menuMas() {
     <button class="lnk" type="button" id="m-etq">Etiquetas<small>${D.etiquetas.length} etiquetas, cada una puede crear su tarea</small></button>
     <button class="lnk" type="button" id="m-pap">Papelera<small>${(() => { const n = ['clientes', 'contactos', 'proyectos', 'actividades', 'gastos', 'cobros'].reduce((s, t) => s + S[t].filter(x => x.borrado).length, 0); return n ? n + (n === 1 ? ' elemento' : ' elementos') + ' para restaurar o borrar' : 'Vacía'; })()}</small></button>
     <button class="lnk" type="button" id="m-tema">Modo ${tema === 'oscuro' ? 'claro' : 'oscuro'}<small>Cambiar el aspecto</small></button>
-    <button class="lnk" type="button" id="m-salir">Salir<small>${DEMO ? 'Volver a la web o salir de la demostración' : 'Volver a la web o cerrar sesión · ' + esc(usuario?.email || '')}</small></button></form>`;
+    <button class="lnk" type="button" id="m-salir">Salir<small>${'Volver a la web o cerrar sesión · ' + esc(usuario?.email || '')}</small></button></form>`;
   $('#m-bandeja').onclick = () => { hoja.close(); location.hash = 'bandeja'; };
   $('#m-stats').onclick = () => { hoja.close(); location.hash = 'estadisticas'; };
   $('#m-renta').onclick = () => { hoja.close(); location.hash = 'renta'; };
@@ -1719,7 +1650,7 @@ function exportarCSV() {
 
 /* Recarga al volver a la app, por si llegó alguien por el formulario */
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible' || DEMO || !usuario || hoja.open) return;
+  if (document.visibilityState !== 'visible' || !usuario || hoja.open) return;
   try { await API.cargar(); pintar(); } catch (e) {}
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {});
