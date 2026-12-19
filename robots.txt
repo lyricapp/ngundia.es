@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /contactos/
+Sitemap: https://ngundia.es/sitemap.xml
