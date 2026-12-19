@@ -251,7 +251,7 @@ let sb = null, DEMO = false, usuario = null;
 const S = { clientes: [], contactos: [], proyectos: [], actividades: [], etiquetas: [], cliente_etiquetas: [], gastos: [], cobros: [], ajustes: null };
 /* Bandeja de revisiones gratis (tabla solicitudes_revision) y avisos push */
 const VAPID_PUB = 'BJeYtNEEOmlNhSKsuBjDxkodKD-CxW8IieFibaT4gui6XEQ3_sKupS5EkowCDqR4xku93QlfvT1MeU0bdxg-6RE';
-const SOL = { lista: [], nuevas: 0, cargado: false, faltaTabla: false, filtro: 'todas' };
+const SOL = { lista: [], nuevas: 0, cargado: false, faltaTabla: false, filtro: 'todas', esAdmin: null, error: '' };
 const SOL_EST = { nueva: 'Nueva', leida: 'Leída', atendida: 'Atendida' };
 function SOL_DEMO() { const h = Date.now(), at = m => new Date(h - m * 60000).toISOString(); return [
   { id: uid(), creado_en: at(35), nombre: 'Marina López', negocio: 'Peluquería Marina', ciudad: 'Alicante', contacto: '600 111 222 · marina@example.com', telefono: '600 111 222', correo: 'marina@example.com', servicio: 'Revisión gratis', sector: 'Peluquería o estética', web: '', mensaje: 'No aparezco en Google Maps cuando buscan peluquería en mi barrio.', idioma: 'es', estado: 'nueva', leida_en: null },
@@ -364,14 +364,17 @@ const API = {
     if (error) throw error; S.ajustes = data; return data;
   },
   async cargarSolicitudes() {
-    if (DEMO) { SOL.lista = SOL_DEMO(); SOL.cargado = true; SOL.faltaTabla = false; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length; return; }
+    if (DEMO) { SOL.lista = SOL_DEMO(); SOL.cargado = true; SOL.faltaTabla = false; SOL.esAdmin = true; SOL.error = ''; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length; return; }
+    /* Sin ser administrador, la seguridad por filas devuelve la bandeja vacía sin dar error: se comprueba aparte para poder decirlo */
+    try { const adm = await sb.rpc('es_admin'); SOL.esAdmin = adm.error ? null : adm.data === true; } catch (e) { SOL.esAdmin = null; }
     try {
       const { data, error } = await sb.from('solicitudes_revision').select('*').order('creado_en', { ascending: false }).limit(300);
       if (error) throw error;
-      SOL.lista = data || []; SOL.faltaTabla = false;
+      SOL.lista = data || []; SOL.faltaTabla = false; SOL.error = '';
     } catch (e) {
       SOL.lista = [];
       SOL.faltaTabla = /42P01|PGRST205|does not exist|schema cache|Could not find the table/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
+      SOL.error = SOL.faltaTabla ? '' : String((e && e.message) || 'Error desconocido');
       if (!SOL.faltaTabla) console.error(e);
     }
     SOL.cargado = true; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
@@ -472,8 +475,12 @@ function pintarEntrar(msg = '', registro = false) {
   </form></div>`;
   const f = $('#f-entrar'), av = f.querySelector('.aviso');
   $('#b-modo').onclick = () => pintarEntrar('', !registro);
-  /* Solo existe una cuenta: en cuanto la tuya está creada, el botón de registro desaparece (y el servidor lo bloquea igualmente) */
-  if (sb && !registro) sb.rpc('registro_abierto').then(({ data }) => { if (data === false) { const b = $('#b-modo'); if (b) b.remove(); } }).catch(() => {});
+  /* Solo existe una cuenta: si aún no hay ninguna, se abre directamente el registro; en cuanto la tuya está creada, el botón desaparece (y el servidor lo bloquea igualmente) */
+  if (sb && !registro) sb.rpc('registro_abierto').then(({ data }) => {
+    if (data === false) { const b = $('#b-modo'); if (b) b.remove(); }
+    else if (data === true) pintarEntrar('Es la primera vez: crea tu cuenta de administrador para entrar en tu panel.', true);
+  }).catch(() => {});
+  if (sb && registro) sb.rpc('registro_abierto').then(({ data }) => { if (data === false) pintarEntrar('El registro está cerrado: la cuenta de administrador ya existe. Entra con tu correo y tu contraseña.'); }).catch(() => {});
   $('#b-demo').onclick = () => { location.hash = 'demo'; entrarDemo(); };
   f.onsubmit = async e => {
     e.preventDefault(); av.className = 'aviso';
@@ -624,6 +631,8 @@ function solNueva(x) {
 }
 function bannerBandeja() {
   if (SOL.faltaTabla) return `<a class="fila" href="#bandeja" style="margin-top:12px"><span class="av">${I.bandeja}</span><span class="tx"><div class="t">Bandeja de revisiones sin activar</div><div class="s">Falta un paso en Supabase para recibir aquí las solicitudes de tu web. Toca para verlo.</div></span></a>`;
+  if (SOL.esAdmin === false) return `<a class="fila" href="#bandeja" style="margin-top:12px"><span class="av">${I.bandeja}</span><span class="tx"><div class="t">Bandeja de revisiones: sin permiso</div><div class="s">Tu sesión no es la de administrador, así que las solicitudes no se pueden ver. Toca para verlo.</div></span></a>`;
+  if (SOL.error) return `<a class="fila" href="#bandeja" style="margin-top:12px"><span class="av">${I.bandeja}</span><span class="tx"><div class="t">Bandeja de revisiones: error al cargar</div><div class="s">No se han podido cargar las solicitudes. Toca para verlo y reintentar.</div></span></a>`;
   if (!SOL.nuevas) return '';
   return `<a class="fila sol-nueva" href="#bandeja" style="margin-top:12px"><span class="av" style="color:var(--g)">${I.bandeja}</span><span class="tx"><div class="t">${SOL.nuevas} ${SOL.nuevas === 1 ? 'solicitud nueva' : 'solicitudes nuevas'} de revisión</div><div class="s">De tu web, esperando en la bandeja</div></span><span class="est est-cliente">Ver</span></a>`;
 }
@@ -633,12 +642,15 @@ function vBandeja() {
   const chips = F.map(([k, t]) => `<button type="button" class="chip ${SOL.filtro === k ? 'on' : ''}" data-solf="${k}">${t}<i>${k === 'todas' ? SOL.lista.length : SOL.lista.filter(x => x.estado === k).length}</i></button>`).join('');
   let cuerpo;
   if (SOL.faltaTabla) cuerpo = `<div class="lista"><div class="vacio" style="text-align:left;padding:20px 18px"><b style="color:var(--tx)">La bandeja aún no está activada.</b><br><br>Falta un paso único en Supabase: ejecutar el archivo <b>supabase/solicitudes-revision.sql</b> del repositorio en su editor SQL. En cuanto esté hecho, las solicitudes de revisión gratis de tu web aparecerán aquí y podrás activar los avisos en este móvil.<br><br>Mientras tanto, el formulario de la web no puede guardar solicitudes: quien lo intente verá tu teléfono y tu WhatsApp para escribirte directamente.</div></div>`;
+  else if (SOL.esAdmin === false) cuerpo = `<div class="lista"><div class="vacio" style="text-align:left;padding:20px 18px"><b style="color:var(--tx)">Tu sesión no es la de administrador.</b><br><br>Has entrado con una cuenta que el servidor no reconoce como administradora, así que las solicitudes de revisión quedan ocultas por seguridad y este móvil no puede guardar avisos.<br><br>Cierra sesión y entra con tu cuenta de administrador (la primera que se creó en este panel).</div></div>`;
+  else if (SOL.error) cuerpo = `<div class="lista"><div class="vacio" style="text-align:left;padding:20px 18px"><b style="color:var(--tx)">No se han podido cargar las solicitudes.</b><br><br>${esc(SOL.error)}<br><br><button class="btn" type="button" id="sol-reintentar">Reintentar</button></div></div>`;
   else {
     const l = SOL.lista.filter(x => SOL.filtro === 'todas' || x.estado === SOL.filtro);
     cuerpo = listaO(l.map(filaSol), SOL.lista.length ? 'Ninguna con este estado.' : 'Aún no hay solicitudes. Cuando alguien pida la revisión gratis en tu web, aparecerá aquí.');
   }
   marco('Bandeja', 'Revisiones gratis', `<div class="chips" role="group" aria-label="Filtrar">${chips}</div>${cuerpo}${bloqueAvisos()}`, { atras: true });
   document.querySelectorAll('[data-solf]').forEach(b => b.onclick = () => { SOL.filtro = b.dataset.solf; pintar(); });
+  const br = $('#sol-reintentar'); if (br) br.onclick = () => { SOL.cargado = false; pintar(); };
   enlazarAvisos();
   if (!SOL.cargado) API.cargarSolicitudes().then(() => { if (location.hash.startsWith('#bandeja')) pintar(); });
 }
@@ -690,37 +702,65 @@ function bloqueAvisos() {
 }
 function claveVapid(b64) { const p = '='.repeat((4 - b64.length % 4) % 4); const s = (b64 + p).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const arr = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i); return arr; }
 async function regSW() { return Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('sw')), 5000))]); }
+/* El estado real de los avisos es el del servidor: «activados» solo si la suscripción consta en push_subs */
+function mensajeErrorPush(e) {
+  const m = String((e && e.message) || '');
+  if ((e && e.code) === '42501' || /row-level security|permission denied|violates row-level/i.test(m)) return 'tu sesión no tiene permiso de administrador en el servidor, así que el aviso no se ha podido guardar. Entra con tu cuenta de administrador y vuelve a intentarlo.';
+  if (/fetch|network/i.test(m)) return 'sin conexión con el servidor. Revisa internet y reinténtalo.';
+  return m || 'error desconocido.';
+}
+async function filaPush(endpoint) {
+  const { data, error } = await sb.from('push_subs').select('id').eq('endpoint', endpoint).maybeSingle();
+  if (error) throw error;
+  return data;
+}
 async function enlazarAvisos() {
   const caja = document.getElementById('push-caja'); if (!caja) return;
-  const pinta = html => { caja.innerHTML = html; const on = document.getElementById('b-push-on'), off = document.getElementById('b-push-off'); if (on) on.onclick = activarAvisos; if (off) off.onclick = desactivarAvisos; };
+  const pinta = html => { caja.innerHTML = html; const on = document.getElementById('b-push-on'), off = document.getElementById('b-push-off'), re = document.getElementById('b-push-retry'); if (on) on.onclick = activarAvisos; if (off) off.onclick = desactivarAvisos; if (re) re.onclick = enlazarAvisos; };
+  if (DEMO) return pinta('<p style="margin:0">Estás en la demostración: aquí los avisos no se guardan y no llegará ninguna notificación. Sal de la demostración, crea tu cuenta de administrador y activa los avisos de verdad.</p>');
   if (SOL.faltaTabla) return pinta('<p style="margin:0">Los avisos se podrán activar cuando la bandeja esté activada en Supabase.</p>');
+  if (SOL.esAdmin === false) return pinta('<p style="margin:0">Tu sesión no es la de administrador, así que este móvil no puede guardar avisos. Cierra sesión y entra con tu cuenta de administrador.</p>');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return pinta('<p style="margin:0">Este navegador no admite avisos push. En iPhone, añade el panel a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrelo desde ahí para activarlos.</p>');
   try {
     const reg = await regSW();
     const sub = await reg.pushManager.getSubscription();
-    if (sub) return pinta('<p style="margin:0 0 12px">Avisos activados en este móvil: te llegará una notificación cuando entre una solicitud.</p><button class="btn o" type="button" id="b-push-off">Desactivar avisos</button>');
+    if (sub) {
+      const fila = await filaPush(sub.endpoint);
+      if (fila) return pinta('<p style="margin:0 0 12px">Avisos activados en este móvil: te llegará una notificación cuando entre una solicitud.</p><button class="btn o" type="button" id="b-push-off">Desactivar avisos</button>');
+      return pinta('<p style="margin:0 0 12px">Este móvil tiene el permiso dado, pero el aviso <b>no quedó guardado en el servidor</b>, así que todavía no te llegaría ninguna notificación. Guárdalo ahora:</p><button class="btn" type="button" id="b-push-on">Guardar y activar</button>');
+    }
     if (Notification.permission === 'denied') return pinta('<p style="margin:0">Las notificaciones están bloqueadas para esta app. Actívalas en los ajustes del móvil y vuelve aquí.</p>');
     return pinta('<p style="margin:0 0 12px">Recibe una notificación en este móvil en cuanto entre una solicitud de revisión.</p><button class="btn" type="button" id="b-push-on">Activar avisos</button>');
-  } catch (e) { return pinta('<p style="margin:0">No se ha podido comprobar el estado de los avisos.</p>'); }
+  } catch (e) { console.error(e); return pinta(`<p style="margin:0 0 12px">No se ha podido comprobar el estado de los avisos: ${esc(mensajeErrorPush(e))}</p><button class="btn o" type="button" id="b-push-retry">Reintentar</button>`); }
 }
 async function activarAvisos() {
+  const caja = document.getElementById('push-caja');
+  if (DEMO) { toast('En la demostración no se guarda nada.'); enlazarAvisos(); return; }
   try {
     const permiso = await Notification.requestPermission();
     if (permiso !== 'granted') { toast('Sin permiso no pueden llegar los avisos.'); enlazarAvisos(); return; }
     const reg = await regSW();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveVapid(VAPID_PUB) });
     const j = sub.toJSON();
-    if (!DEMO) { const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent }, { onConflict: 'endpoint' }); if (error) throw error; }
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    const fila = await filaPush(j.endpoint);
+    if (!fila) throw new Error('La suscripción no quedó guardada en el servidor.');
     toast('Avisos activados en este móvil.');
-  } catch (e) { console.error(e); toast('No se han podido activar los avisos.'); }
+  } catch (e) {
+    console.error(e);
+    if (caja) { caja.innerHTML = `<p style="margin:0 0 12px">No se han podido activar los avisos: ${esc(mensajeErrorPush(e))}</p><button class="btn" type="button" id="b-push-on">Reintentar</button>`; const on = document.getElementById('b-push-on'); if (on) on.onclick = activarAvisos; }
+    else toast('No se han podido activar los avisos.');
+    return;
+  }
   enlazarAvisos();
 }
 async function desactivarAvisos() {
   try {
     const reg = await regSW(); const sub = await reg.pushManager.getSubscription();
-    if (sub) { if (!DEMO) await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    if (sub) { if (!DEMO) { const { error } = await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); if (error) throw error; } await sub.unsubscribe(); }
     toast('Avisos desactivados en este móvil.');
-  } catch (e) { toast('No se han podido desactivar.'); }
+  } catch (e) { console.error(e); toast('No se han podido desactivar: ' + mensajeErrorPush(e)); }
   enlazarAvisos();
 }
 

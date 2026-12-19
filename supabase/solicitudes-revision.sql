@@ -3,21 +3,56 @@
 -- Es seguro ejecutarlo más de una vez: todo va con "if not exists" / "drop policy if exists".
 
 -- ---------- Quién es el administrador ----------
--- El panel solo admite la primera cuenta creada (el registro se cierra después).
--- Esta función reconoce a ese usuario (y, por si acaso, a los correos de Ricardo).
+-- El panel usa Supabase Auth (correo + contraseña) y solo admite la primera
+-- cuenta creada: el registro se cierra después. El criterio real del panel
+-- es la tabla public.admins (las tablas del panel usan la política
+-- «admin_todo» para authenticated y existe «admin_ve_admins» sobre admins).
+-- Para que la bandeja y los avisos funcionen, Ricardo debe crear su cuenta
+-- de administrador en el panel (pantalla «Crea tu cuenta») o en
+-- Authentication > Add user, y su fila debe constar en public.admins
+-- (el registro del panel la crea; si se crea el usuario desde el panel de
+-- Supabase y no aparece, hay que insertarla a mano).
+-- es_admin() reconoce al administrador por la tabla admins (por id,
+-- user_id o correo, según la columna que tenga) y, como respaldo, por ser
+-- la primera cuenta creada o por los correos de Ricardo.
 create or replace function public.es_admin()
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(
-    auth.uid() = (select id from auth.users order by created_at asc limit 1)
-    or lower(coalesce(auth.jwt() ->> 'email', '')) in ('ricardomitogo@gmail.com', 'ricardongundia@icloud.com'),
-    false
-  );
+declare
+  v_uid   uuid := auth.uid();
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_ok    boolean := false;
+begin
+  if v_uid is null then
+    return false;
+  end if;
+  begin
+    execute 'select exists (select 1 from public.admins where id = $1)' into v_ok using v_uid;
+  exception when undefined_column or undefined_table then
+    begin
+      execute 'select exists (select 1 from public.admins where user_id = $1)' into v_ok using v_uid;
+    exception when undefined_column or undefined_table then
+      begin
+        execute 'select exists (select 1 from public.admins where lower(email) = $1)' into v_ok using v_email;
+      exception when others then
+        v_ok := false;
+      end;
+    end;
+  end;
+  if v_ok then
+    return true;
+  end if;
+  return v_email in ('ricardomitogo@gmail.com', 'ricardongundia@icloud.com')
+      or v_uid = (select id from auth.users order by created_at asc limit 1);
+end;
 $$;
+
+-- El panel consulta es_admin() para saber si la sesión puede ver la bandeja.
+grant execute on function public.es_admin() to anon, authenticated;
 
 -- ---------- Tabla de solicitudes de revisión ----------
 create table if not exists public.solicitudes_revision (
