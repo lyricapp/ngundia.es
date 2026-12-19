@@ -72,6 +72,8 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(
 .av{width:40px;height:40px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font:700 15px var(--hd);color:var(--g);flex:none}
 .hora{font:600 14px var(--hd);min-width:44px;color:var(--tx)}
 .est{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid currentColor;flex:none}
+.sol-msg{white-space:pre-wrap;word-break:break-word}
+.fila.sol-nueva{border-color:var(--g)}
 .est-prospecto{color:var(--mute)}.est-nuevo{color:var(--oro)}.est-contactado{color:#7FB2E5}.est-reunion{color:#B49BE8}.est-propuesta{color:#E5A45F}.est-cliente{color:var(--g)}.est-descartado{color:var(--soft)}
 [data-tema=claro] .est-contactado{color:#2F6AA8}[data-tema=claro] .est-reunion{color:#6A4BB5}[data-tema=claro] .est-propuesta{color:#A35F14}
 /* Buscar y filtros */
@@ -247,6 +249,14 @@ const SECTORES = ['Peluquería o estética','Clínica o salud','Restaurante o ba
 
 let sb = null, DEMO = false, usuario = null;
 const S = { clientes: [], contactos: [], proyectos: [], actividades: [], etiquetas: [], cliente_etiquetas: [], gastos: [], cobros: [], ajustes: null };
+/* Bandeja de revisiones gratis (tabla solicitudes_revision) y avisos push */
+const VAPID_PUB = 'BJeYtNEEOmlNhSKsuBjDxkodKD-CxW8IieFibaT4gui6XEQ3_sKupS5EkowCDqR4xku93QlfvT1MeU0bdxg-6RE';
+const SOL = { lista: [], nuevas: 0, cargado: false, faltaTabla: false, filtro: 'todas' };
+const SOL_EST = { nueva: 'Nueva', leida: 'Leída', atendida: 'Atendida' };
+function SOL_DEMO() { const h = Date.now(), at = m => new Date(h - m * 60000).toISOString(); return [
+  { id: uid(), creado_en: at(35), nombre: 'Marina López', negocio: 'Peluquería Marina', ciudad: 'Alicante', contacto: '600 111 222 · marina@example.com', telefono: '600 111 222', correo: 'marina@example.com', servicio: 'Revisión gratis', sector: 'Peluquería o estética', web: '', mensaje: 'No aparezco en Google Maps cuando buscan peluquería en mi barrio.', idioma: 'es', estado: 'nueva', leida_en: null },
+  { id: uid(), creado_en: at(1560), nombre: 'Toni Sala', negocio: 'Bar La Explanada', ciudad: 'Alicante', contacto: '600 555 666', telefono: '600 555 666', correo: '', servicio: 'SEO local, puesta a punto (Google y Apple Maps)', sector: 'Restaurante o bar', web: '', mensaje: '', idioma: 'es', estado: 'leida', leida_en: at(1500) },
+  { id: uid(), creado_en: at(3000), nombre: 'Lucía Gil', negocio: 'Estética Luz', ciudad: 'Elche', contacto: '600 999 000', telefono: '600 999 000', correo: '', servicio: 'Web de presentación', sector: 'Peluquería o estética', web: '', mensaje: 'Quiero una web sencilla con reservas.', idioma: 'es', estado: 'atendida', leida_en: at(2940) } ]; }
 const UI = Object.assign({ q: '', filtro: 'activos', semana: 0, mfiltro: 'todo', etq: '', metq: '', sector: 'Peluquería o estética' }, (() => { try { const u = JSON.parse(localStorage.getItem('lnPanelUI')) || {}; return { q: u.q || '', filtro: u.filtro || 'activos', mfiltro: u.mfiltro || 'todo', etq: u.etq || '', metq: u.metq || '', sector: u.sector || 'Peluquería o estética' }; } catch (e) { return {}; } })());
 const guardarUI = () => { try { localStorage.setItem('lnPanelUI', JSON.stringify({ q: UI.q, filtro: UI.filtro, mfiltro: UI.mfiltro, etq: UI.etq, metq: UI.metq, sector: UI.sector })); } catch (e) {} };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -307,6 +317,7 @@ const I = {
   editar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>',
   wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/></svg>',
+  bandeja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H9l1.2 2h3.6l1.2-2h5.5"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   buscar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
@@ -351,6 +362,29 @@ const API = {
     if (DEMO) { S.ajustes = { ...AJ(), ...cambios }; return S.ajustes; }
     const { data, error } = await sb.from('ajustes').upsert({ id: 1, ...cambios, actualizado: new Date().toISOString() }).select().single();
     if (error) throw error; S.ajustes = data; return data;
+  },
+  async cargarSolicitudes() {
+    if (DEMO) { SOL.lista = SOL_DEMO(); SOL.cargado = true; SOL.faltaTabla = false; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length; return; }
+    try {
+      const { data, error } = await sb.from('solicitudes_revision').select('*').order('creado_en', { ascending: false }).limit(300);
+      if (error) throw error;
+      SOL.lista = data || []; SOL.faltaTabla = false;
+    } catch (e) {
+      SOL.lista = [];
+      SOL.faltaTabla = /42P01|PGRST205|does not exist|schema cache|Could not find the table/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
+      if (!SOL.faltaTabla) console.error(e);
+    }
+    SOL.cargado = true; SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
+  },
+  async cambiarSolicitud(id, cambios) {
+    const i = SOL.lista.findIndex(x => x.id === id); if (i < 0) return;
+    if (DEMO) { SOL.lista[i] = { ...SOL.lista[i], ...cambios }; }
+    else { const { data, error } = await sb.from('solicitudes_revision').update(cambios).eq('id', id).select().single(); if (error) throw error; SOL.lista[i] = data; }
+    SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
+  },
+  async borrarSolicitud(id) {
+    if (!DEMO) { const { error } = await sb.from('solicitudes_revision').delete().eq('id', id); if (error) throw error; }
+    SOL.lista = SOL.lista.filter(x => x.id !== id); SOL.nuevas = SOL.lista.filter(x => x.estado === 'nueva').length;
   },
   async papelera(t, id) { return API.cambiar(t, id, { borrado: new Date().toISOString() }); },
   async restaurar(t, id) { return API.cambiar(t, id, { borrado: null }); },
@@ -481,6 +515,7 @@ async function abrirApp() {
     pintarEntrar(/fetch|network/i.test(m) ? 'Sin conexión. Si llevas días sin usarla, la base de datos puede estar en pausa: ábrela en supabase.com y pulsa «Restore».' : 'No se han podido cargar los datos: ' + m);
     return;
   }
+  await API.cargarSolicitudes(); solTiempoReal();
   if (!location.hash || location.hash === '#demo') location.hash = 'hoy'; else pintar();
 }
 function entrarDemo() {
@@ -525,7 +560,7 @@ function marco(titulo, sub, cuerpo, { atras = false, accion = '' } = {}) {
   app.innerHTML = (DEMO ? '<div class="demo">Demostración: datos de ejemplo, no se guarda nada</div>' : '') +
     `<header class="cab"><div class="cab-f">${atras ? `<button class="ico" type="button" aria-label="Atrás" id="b-atras">${I.atras}</button>` : ''}<h1>${sub ? `<small>${esc(sub)}</small>` : ''}${esc(titulo)}</h1>${accion}<button class="ico salir" type="button" aria-label="Salir" id="b-salir">${I.salir}</button></div></header>
     <main>${cuerpo}</main>
-    <nav class="tabs" aria-label="Secciones"><div class="tabs-f">${tab('hoy', 'Hoy')}${tab('clientes', 'Clientes')}${tab('mapa', 'Mapa')}<button class="mas-b" type="button" aria-label="Nuevo" id="b-nuevo">${I.plus}</button>${tab('agenda', 'Agenda')}<button class="tab" type="button" id="b-mas">${I.mas}<span>Más</span></button></div></nav>`;
+    <nav class="tabs" aria-label="Secciones"><div class="tabs-f">${tab('hoy', 'Hoy')}${tab('clientes', 'Clientes')}${tab('mapa', 'Mapa')}<button class="mas-b" type="button" aria-label="Nuevo" id="b-nuevo">${I.plus}</button>${tab('agenda', 'Agenda')}<button class="tab" type="button" id="b-mas">${I.mas}${SOL.nuevas ? `<i class="badge" aria-label="${SOL.nuevas} solicitudes nuevas">${SOL.nuevas}</i>` : ''}<span>Más</span></button></div></nav>`;
   $('#b-nuevo').onclick = menuNuevo;
   $('#b-mas').onclick = menuMas;
   $('#b-salir').onclick = menuSalir;
@@ -547,6 +582,8 @@ function pintar() {
   else if (r === 'etiquetas') vEtiquetas();
   else if (r === 'viajes') vViajes();
   else if (r === 'estadisticas') vStats();
+  else if (r === 'bandeja') vBandeja();
+  else if (r === 'solicitud' && id) vSolicitud(id);
   else if (r === 'renta') vRenta();
   else vHoy();
   enlazar();
@@ -554,7 +591,7 @@ function pintar() {
   document.querySelectorAll('[data-keep]').forEach(e => { if (misma && horiz[e.dataset.keep] != null) e.scrollLeft = horiz[e.dataset.keep]; else { const on = e.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > e.clientWidth) e.scrollLeft = on.offsetLeft - 18; } });
   scrollTo(0, SCR[ruta] || 0);
   rutaActual = ruta; try { sessionStorage.setItem('lnScroll', JSON.stringify(SCR)); } catch (e) {}
-  const n = cifras(); try { const t = n.tarde.length + n.hoy.length; if (navigator.setAppBadge) t ? navigator.setAppBadge(t) : navigator.clearAppBadge(); } catch (e) {}
+  const n = cifras(); try { const t = n.tarde.length + n.hoy.length + SOL.nuevas; if (navigator.setAppBadge) t ? navigator.setAppBadge(t) : navigator.clearAppBadge(); } catch (e) {}
 }
 
 /* ---------- filas reutilizables ---------- */
@@ -571,6 +608,121 @@ function filaCliente(c) {
   return `<a class="fila" href="#cliente/${c.id}"><span class="av">${esc(iniciales(c.nombre))}</span><span class="tx"><div class="t">${etqDe(c.id).map(puntoEtq).join('')}${esc(c.nombre)}</div><div class="s">${s.map(x => x.startsWith('<') ? x : esc(x)).join(' · ')}</div></span><span class="est est-${c.estado}">${ESTADO[c.estado]}</span></a>`;
 }
 const listaO = (filas, vacio) => `<div class="lista">${filas.length ? filas.join('') : `<div class="vacio">${esc(vacio)}</div>`}</div>`;
+
+
+/* ---------- bandeja de revisiones ---------- */
+let solCanal = null;
+function solTiempoReal() {
+  if (DEMO || !sb || SOL.faltaTabla || solCanal) return;
+  try { solCanal = sb.channel('solicitudes-revision').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'solicitudes_revision' }, p => solNueva(p.new)).subscribe(); } catch (e) {}
+}
+function solNueva(x) {
+  if (!x || SOL.lista.some(s => s.id === x.id)) return;
+  SOL.lista.unshift(x); SOL.nuevas = SOL.lista.filter(s => s.estado === 'nueva').length;
+  toast('Nueva solicitud de revisión: ' + (x.negocio || x.nombre), 'Ver', () => { location.hash = 'bandeja'; });
+  pintar();
+}
+function bannerBandeja() {
+  if (SOL.faltaTabla) return `<a class="fila" href="#bandeja" style="margin-top:12px"><span class="av">${I.bandeja}</span><span class="tx"><div class="t">Bandeja de revisiones sin activar</div><div class="s">Falta un paso en Supabase para recibir aquí las solicitudes de tu web. Toca para verlo.</div></span></a>`;
+  if (!SOL.nuevas) return '';
+  return `<a class="fila sol-nueva" href="#bandeja" style="margin-top:12px"><span class="av" style="color:var(--g)">${I.bandeja}</span><span class="tx"><div class="t">${SOL.nuevas} ${SOL.nuevas === 1 ? 'solicitud nueva' : 'solicitudes nuevas'} de revisión</div><div class="s">De tu web, esperando en la bandeja</div></span><span class="est est-cliente">Ver</span></a>`;
+}
+const filaSol = x => `<a class="fila ${x.estado === 'nueva' ? 'sol-nueva' : ''}" href="#solicitud/${x.id}"><span class="av">${esc(iniciales(x.nombre))}</span><span class="tx"><div class="t">${esc(x.negocio || x.nombre)}</div><div class="s">${esc([x.nombre, x.ciudad, fRel(x.creado_en)].filter(Boolean).join(' · '))}</div></span><span class="est est-${x.estado === 'nueva' ? 'cliente' : x.estado === 'leida' ? 'nuevo' : 'prospecto'}">${SOL_EST[x.estado] || x.estado}</span></a>`;
+function vBandeja() {
+  const F = [['todas', 'Todas'], ['nueva', 'Nuevas'], ['leida', 'Leídas'], ['atendida', 'Atendidas']];
+  const chips = F.map(([k, t]) => `<button type="button" class="chip ${SOL.filtro === k ? 'on' : ''}" data-solf="${k}">${t}<i>${k === 'todas' ? SOL.lista.length : SOL.lista.filter(x => x.estado === k).length}</i></button>`).join('');
+  let cuerpo;
+  if (SOL.faltaTabla) cuerpo = `<div class="lista"><div class="vacio" style="text-align:left;padding:20px 18px"><b style="color:var(--tx)">La bandeja aún no está activada.</b><br><br>Falta un paso único en Supabase: ejecutar el archivo <b>supabase/solicitudes-revision.sql</b> del repositorio en su editor SQL. En cuanto esté hecho, las solicitudes de revisión gratis de tu web aparecerán aquí y podrás activar los avisos en este móvil.<br><br>Mientras tanto, el formulario de la web no puede guardar solicitudes: quien lo intente verá tu teléfono y tu WhatsApp para escribirte directamente.</div></div>`;
+  else {
+    const l = SOL.lista.filter(x => SOL.filtro === 'todas' || x.estado === SOL.filtro);
+    cuerpo = listaO(l.map(filaSol), SOL.lista.length ? 'Ninguna con este estado.' : 'Aún no hay solicitudes. Cuando alguien pida la revisión gratis en tu web, aparecerá aquí.');
+  }
+  marco('Bandeja', 'Revisiones gratis', `<div class="chips" role="group" aria-label="Filtrar">${chips}</div>${cuerpo}${bloqueAvisos()}`, { atras: true });
+  document.querySelectorAll('[data-solf]').forEach(b => b.onclick = () => { SOL.filtro = b.dataset.solf; pintar(); });
+  enlazarAvisos();
+  if (!SOL.cargado) API.cargarSolicitudes().then(() => { if (location.hash.startsWith('#bandeja')) pintar(); });
+}
+function vSolicitud(id) {
+  const x = SOL.lista.find(s => s.id === id);
+  if (!x) { marco('Bandeja', 'Revisiones gratis', `<div class="lista"><div class="vacio">Esta solicitud ya no está.</div></div>`, { atras: true }); return; }
+  if (x.estado === 'nueva') API.cambiarSolicitud(id, { estado: 'leida', leida_en: new Date().toISOString() }).then(() => { if (location.hash === '#solicitud/' + id) pintar(); }).catch(() => {});
+  const wa = x.telefono ? `https://wa.me/${telWa(x.telefono)}?text=${encodeURIComponent('Hola ' + x.nombre + ', soy Lyon. He recibido tu solicitud de revisión gratis para ' + (x.negocio || 'tu negocio') + '. Te la preparo y te escribo en menos de 48 horas.')}` : '';
+  const fila = (et, v) => v ? `<div class="fila"><span class="tx"><div class="s">${et}</div><div class="t" style="font-weight:500">${v}</div></span></div>` : '';
+  const fecha = new Date(x.creado_en).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  marco(x.negocio || x.nombre, 'Solicitud de revisión', `
+    <div class="lista">
+      <div class="fila ${x.estado === 'nueva' ? 'sol-nueva' : ''}"><span class="av">${esc(iniciales(x.nombre))}</span><span class="tx"><div class="t">${esc(x.nombre)}</div><div class="s">${esc([x.ciudad, fecha].filter(Boolean).join(' · '))}</div></span><span class="est est-${x.estado === 'nueva' ? 'cliente' : x.estado === 'leida' ? 'nuevo' : 'prospecto'}">${SOL_EST[x.estado] || x.estado}</span></div>
+      ${fila('Servicio', esc(x.servicio || 'Revisión gratis'))}
+      ${fila('Sector', esc(x.sector || ''))}
+      ${fila('Teléfono', esc(x.telefono || ''))}
+      ${fila('Correo', esc(x.correo || ''))}
+      ${x.web ? fila('Web', `<a href="${esc(/^https?:\/\//i.test(x.web) ? x.web : 'https://' + x.web)}" target="_blank" rel="noopener">${esc(x.web)}</a>`) : ''}
+      ${fila('Idioma de la web', esc((x.idioma || 'es').toUpperCase()))}
+      ${x.mensaje ? `<div class="fila"><span class="tx"><div class="s">Mensaje</div><div class="sol-msg" style="margin-top:2px">${esc(x.mensaje)}</div></span></div>` : ''}
+    </div>
+    <div class="rapidas" style="margin-top:14px">
+      ${x.telefono ? `<a class="btn p" href="tel:${esc(x.telefono.replace(/[^\d+]/g, ''))}">${I.tel}Llamar</a><a class="btn o p" href="${wa}" target="_blank" rel="noopener">${I.wa}WhatsApp</a>` : ''}
+      ${x.correo ? `<a class="btn o p" href="mailto:${esc(x.correo)}">${I.mail}Correo</a>` : ''}
+    </div>
+    <div class="rapidas" style="margin-top:10px">
+      <button class="btn o p" type="button" id="sol-estado">${x.estado === 'atendida' ? 'Marcar como leída' : 'Marcar atendida'}</button>
+      <button class="btn o p" type="button" id="sol-cliente">Pasar a clientes</button>
+      <button class="btn rojo p" type="button" id="sol-borrar">Borrar</button>
+    </div>`, { atras: true });
+  $('#sol-estado').onclick = async () => { try { await API.cambiarSolicitud(id, x.estado === 'atendida' ? { estado: 'leida' } : { estado: 'atendida', leida_en: x.leida_en || new Date().toISOString() }); pintar(); } catch (e) { fallo(e); } };
+  $('#sol-borrar').onclick = () => confirmar('Borrar solicitud', 'Se borra para siempre. ¿Seguro?', async () => { await API.borrarSolicitud(id); location.hash = 'bandeja'; });
+  $('#sol-cliente').onclick = () => solACliente(id);
+}
+async function solACliente(id) {
+  const x = SOL.lista.find(s => s.id === id); if (!x) return;
+  const ya = D.clientes.find(c => c.nombre.toLowerCase() === (x.negocio || '').toLowerCase());
+  if (ya) { toast('Ese negocio ya está en tus clientes.', 'Ver', () => { location.hash = 'cliente/' + ya.id; }); return; }
+  try {
+    const cl = await API.crear('clientes', { nombre: x.negocio || x.nombre, sector: SECTORES.includes(x.sector) ? x.sector : '', estado: 'nuevo', ciudad: x.ciudad || 'Alicante', web: x.web || '', direccion: '', telefono_negocio: x.telefono || '', origen: 'formulario', notas: 'Solicitud de revisión gratis desde la web.' + (x.mensaje ? ' ' + x.mensaje : '') });
+    await API.crear('contactos', { cliente_id: cl.id, nombre: x.nombre, telefono: x.telefono || '', correo: x.correo || '', principal: true });
+    await API.cambiarSolicitud(id, { estado: 'atendida', leida_en: x.leida_en || new Date().toISOString() });
+    toast('Guardado en clientes.'); location.hash = 'cliente/' + cl.id;
+  } catch (e) { fallo(e); }
+}
+/* ---------- avisos push ---------- */
+function bloqueAvisos() {
+  return `<div class="sec"><h2>Avisos en este móvil</h2></div><div class="lista"><div class="vacio" style="text-align:left;padding:18px"><div id="push-caja">Comprobando…</div></div></div>`;
+}
+function claveVapid(b64) { const p = '='.repeat((4 - b64.length % 4) % 4); const s = (b64 + p).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const arr = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i); return arr; }
+async function regSW() { return Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('sw')), 5000))]); }
+async function enlazarAvisos() {
+  const caja = document.getElementById('push-caja'); if (!caja) return;
+  const pinta = html => { caja.innerHTML = html; const on = document.getElementById('b-push-on'), off = document.getElementById('b-push-off'); if (on) on.onclick = activarAvisos; if (off) off.onclick = desactivarAvisos; };
+  if (SOL.faltaTabla) return pinta('<p style="margin:0">Los avisos se podrán activar cuando la bandeja esté activada en Supabase.</p>');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return pinta('<p style="margin:0">Este navegador no admite avisos push. En iPhone, añade el panel a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrelo desde ahí para activarlos.</p>');
+  try {
+    const reg = await regSW();
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) return pinta('<p style="margin:0 0 12px">Avisos activados en este móvil: te llegará una notificación cuando entre una solicitud.</p><button class="btn o" type="button" id="b-push-off">Desactivar avisos</button>');
+    if (Notification.permission === 'denied') return pinta('<p style="margin:0">Las notificaciones están bloqueadas para esta app. Actívalas en los ajustes del móvil y vuelve aquí.</p>');
+    return pinta('<p style="margin:0 0 12px">Recibe una notificación en este móvil en cuanto entre una solicitud de revisión.</p><button class="btn" type="button" id="b-push-on">Activar avisos</button>');
+  } catch (e) { return pinta('<p style="margin:0">No se ha podido comprobar el estado de los avisos.</p>'); }
+}
+async function activarAvisos() {
+  try {
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') { toast('Sin permiso no pueden llegar los avisos.'); enlazarAvisos(); return; }
+    const reg = await regSW();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveVapid(VAPID_PUB) });
+    const j = sub.toJSON();
+    if (!DEMO) { const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent }, { onConflict: 'endpoint' }); if (error) throw error; }
+    toast('Avisos activados en este móvil.');
+  } catch (e) { console.error(e); toast('No se han podido activar los avisos.'); }
+  enlazarAvisos();
+}
+async function desactivarAvisos() {
+  try {
+    const reg = await regSW(); const sub = await reg.pushManager.getSubscription();
+    if (sub) { if (!DEMO) await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    toast('Avisos desactivados en este móvil.');
+  } catch (e) { toast('No se han podido desactivar.'); }
+  enlazarAvisos();
+}
 
 /* ---------- vista Hoy ---------- */
 function vHoy() {
@@ -593,6 +745,7 @@ function vHoy() {
   const kpi = (n, t, cls, href) => `<a class="kpi ${cls}" href="${href}" style="text-decoration:none;color:inherit"><b>${n}</b><span>${t}</span></a>`;
   marco(fDia(ahora).replace(/^./, x => x.toUpperCase()), 'Hoy', `
     <div class="kpis">${kpi(tarde.length, 'Con retraso', tarde.length ? 'rojo' : '', '#hoy')}${kpi(hoy.length, 'Para hoy', 'verde', '#agenda')}${kpi(nuevos.length, 'Nuevos', '', '#clientes')}${kpi(activos, 'Clientes', '', '#clientes')}</div>
+    ${bannerBandeja()}
     ${tarde.length ? `<div class="sec"><h2>Con retraso</h2><span class="n">${tarde.length}</span></div>${listaO(tarde.map(a => filaAct(a, { conHora: false })), '')}` : ''}
     <div class="sec"><h2>Hoy</h2><button type="button" data-nueva-act="${h.toISOString()}">+ Añadir</button></div>
     ${listaO([...hoy, ...hechosHoy].map(a => filaAct(a)), 'Nada más para hoy.')}
@@ -1491,6 +1644,7 @@ function menuSalir() {
 function menuMas() {
   const tema = document.documentElement.getAttribute('data-tema');
   hoja.innerHTML = `<form method="dialog"><div class="h"><h2>Más</h2><button class="ico" value="x" aria-label="Cerrar">✕</button></div>
+    <button class="lnk" type="button" id="m-bandeja">Bandeja de revisiones<small>${SOL.faltaTabla ? 'Sin activar: falta el paso de Supabase' : SOL.nuevas ? SOL.nuevas + (SOL.nuevas === 1 ? ' solicitud nueva esperando' : ' solicitudes nuevas esperando') : 'Solicitudes de revisión gratis de tu web'}</small></button>
     <button class="lnk" type="button" id="m-stats">Estadísticas de la web<small>Visitas, lo que más miran y de dónde llegan</small></button>
     <button class="lnk" type="button" id="m-renta">Resumen para la renta<small>Ingresos, gastos e IVA por trimestre y por año, para tu gestor</small></button>
     <button class="lnk" type="button" id="m-csv">Exportar a Excel (CSV)<small>Clientes y personas, para abrir en Excel o Numbers</small></button>
@@ -1500,6 +1654,7 @@ function menuMas() {
     <button class="lnk" type="button" id="m-pap">Papelera<small>${(() => { const n = ['clientes', 'contactos', 'proyectos', 'actividades', 'gastos', 'cobros'].reduce((s, t) => s + S[t].filter(x => x.borrado).length, 0); return n ? n + (n === 1 ? ' elemento' : ' elementos') + ' para restaurar o borrar' : 'Vacía'; })()}</small></button>
     <button class="lnk" type="button" id="m-tema">Modo ${tema === 'oscuro' ? 'claro' : 'oscuro'}<small>Cambiar el aspecto</small></button>
     <button class="lnk" type="button" id="m-salir">Salir<small>${DEMO ? 'Volver a la web o salir de la demostración' : 'Volver a la web o cerrar sesión · ' + esc(usuario?.email || '')}</small></button></form>`;
+  $('#m-bandeja').onclick = () => { hoja.close(); location.hash = 'bandeja'; };
   $('#m-stats').onclick = () => { hoja.close(); location.hash = 'estadisticas'; };
   $('#m-renta').onclick = () => { hoja.close(); location.hash = 'renta'; };
   $('#m-viajes').onclick = () => { hoja.close(); location.hash = 'viajes'; };
