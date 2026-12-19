@@ -13,7 +13,7 @@ El formulario de la web guarda cada solicitud en la tabla `solicitudes_revision`
 Para activarla (una sola vez):
 
 1. En Supabase, abre **SQL Editor**, pega todo el contenido de `supabase/solicitudes-revision.sql` y pulsa **Run**. Crea la tabla de solicitudes, la de suscripciones push y las políticas de seguridad (el formulario puede enviar; solo el administrador puede leer).
-2. Crea tu cuenta de administrador en el panel: ábrelo (no la demostración: ahí no se guarda nada) y en **Crea tu cuenta** regístrate con tu correo y una contraseña de al menos 10 caracteres. Solo la primera cuenta es la administradora; sin ella, la bandeja queda oculta por seguridad. Si Supabase te manda un correo de confirmación, toca el enlace y luego entra.
+2. Crea tu cuenta de administrador en el panel: ábrelo (no la demostración: ahí no se guarda nada) y en **Crea tu cuenta** regístrate con tu correo y una contraseña de al menos 10 caracteres. Solo tu cuenta es la administradora (una única fila en la tabla `admins`); sin ella, la bandeja queda oculta por seguridad. Si Supabase te manda un correo de confirmación, toca el enlace y luego entra. Después, en Supabase **Authentication › Providers › Email** desactiva **«Allow new users to sign up»** para que ninguna otra cuenta pueda registrarse.
 3. En el panel, abre la bandeja y pulsa **Activar avisos** en cada móvil donde quieras recibir la notificación (en iPhone hay que abrir el panel desde el icono de la pantalla de inicio). El panel solo dice «activados» cuando la suscripción consta guardada en el servidor.
 
 ### Avisos push (notificación al móvil)

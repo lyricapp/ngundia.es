@@ -3,18 +3,18 @@
 -- Es seguro ejecutarlo más de una vez: todo va con "if not exists" / "drop policy if exists".
 
 -- ---------- Quién es el administrador ----------
--- El panel usa Supabase Auth (correo + contraseña) y solo admite la primera
--- cuenta creada: el registro se cierra después. El criterio real del panel
--- es la tabla public.admins (las tablas del panel usan la política
--- «admin_todo» para authenticated y existe «admin_ve_admins» sobre admins).
--- Para que la bandeja y los avisos funcionen, Ricardo debe crear su cuenta
--- de administrador en el panel (pantalla «Crea tu cuenta») o en
--- Authentication > Add user, y su fila debe constar en public.admins
--- (el registro del panel la crea; si se crea el usuario desde el panel de
--- Supabase y no aparece, hay que insertarla a mano).
--- es_admin() reconoce al administrador por la tabla admins (por id,
--- user_id o correo, según la columna que tenga) y, como respaldo, por ser
--- la primera cuenta creada o por los correos de Ricardo.
+-- Regla de Ricardo (2026-12-19): «Solo debe admitir mi cuenta. Ninguna más.»
+-- El panel usa Supabase Auth (correo + contraseña) y el criterio real es la
+-- tabla public.admins, que debe contener UNA sola fila: la cuenta de Ricardo.
+-- es_admin() devuelve verdadero ÚNICAMENTE si el auth.uid() de la sesión
+-- está en public.admins (por la columna id o user_id; si la tabla solo
+-- tuviera correo, por el correo exacto de esa única fila, que en Auth es
+-- único por cuenta). Sin listas de correos alternativas ni «primera cuenta»:
+-- ninguna otra cuenta puede pasar.
+-- Orden de activación: 1) crear la cuenta de Ricardo (panel o Add user),
+-- 2) comprobar que su fila está en admins (insertarla si falta),
+-- 3) ejecutar este SQL, 4) cerrar los registros en Authentication
+-- (Providers > Email > «Allow new users to sign up» desactivado).
 create or replace function public.es_admin()
 returns boolean
 language plpgsql
@@ -32,22 +32,16 @@ begin
   end if;
   begin
     execute 'select exists (select 1 from public.admins where id = $1)' into v_ok using v_uid;
-  exception when undefined_column or undefined_table then
+  exception when undefined_column then
     begin
       execute 'select exists (select 1 from public.admins where user_id = $1)' into v_ok using v_uid;
-    exception when undefined_column or undefined_table then
-      begin
-        execute 'select exists (select 1 from public.admins where lower(email) = $1)' into v_ok using v_email;
-      exception when others then
-        v_ok := false;
-      end;
+    exception when undefined_column then
+      -- La tabla admins solo guarda correo: pasa únicamente la cuenta cuyo
+      -- correo es el de la fila (en Auth cada correo es de una sola cuenta).
+      execute 'select exists (select 1 from public.admins where lower(email) = $1)' into v_ok using v_email;
     end;
   end;
-  if v_ok then
-    return true;
-  end if;
-  return v_email in ('ricardomitogo@gmail.com', 'ricardongundia@icloud.com')
-      or v_uid = (select id from auth.users order by created_at asc limit 1);
+  return coalesce(v_ok, false);
 end;
 $$;
 

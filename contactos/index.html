@@ -507,7 +507,7 @@ function pintarEntrar(msg = '', registro = false) {
       av.textContent = m === 'corta' ? 'Usa al menos 10 caracteres.' : m === 'distintas' ? 'Las contraseñas no coinciden.'
         : /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.'
         : /not confirmed/i.test(m) ? 'Falta confirmar tu correo: toca el enlace que te llegó.'
-        : /database error|registro cerrado/i.test(m) ? 'El registro está cerrado: la cuenta de administrador ya existe.'
+        : /database error|registro cerrado|signups not allowed/i.test(m) ? 'El registro está cerrado: solo existe la cuenta de administrador.'
         : /rate|too many/i.test(m) ? 'Demasiados intentos. Espera unos minutos.'
         : /fetch|network/i.test(m) ? 'Sin conexión. Revisa internet.' : 'No se ha podido: ' + m;
     } finally { b.disabled = false; }
