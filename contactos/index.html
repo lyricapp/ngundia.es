@@ -247,7 +247,7 @@ const TIPO = Object.fromEntries(TIPOS);
 const PTIPOS = [['web','Web'],['seo','SEO local'],['app','App'],['mantenimiento','Mantenimiento'],['otro','Otro']];
 const PESTADOS = [['propuesta','Propuesta'],['en_curso','En curso'],['entregado','Entregado'],['pausado','Pausado'],['cancelado','Cancelado']];
 /* Precios de partida de tu hoja de tarifas (sin IVA); se pueden cambiar en cada proyecto */
-const PRECIOS = { web: [900, null, 'Web de presentación'], seo: [390, 180, 'SEO local Google y Apple Maps'], app: [8000, null, 'App web a medida'], mantenimiento: [null, 45, 'Mantenimiento web'], otro: [null, null, ''] };
+const PRECIOS = { web: [900, null, 'Web de presentación'], seo: [350, 180, 'SEO local Google y Apple Maps'], app: [7500, null, 'App web a medida'], mantenimiento: [null, 45, 'Mantenimiento web'], otro: [null, null, ''] };
 /* ---------- mapas (gratis, sin claves): enlaces a Apple y Google Maps + mapa de OpenStreetMap ---------- */
 const COLOR = { prospecto: '#F1E7D3', nuevo: '#E2C58C', contactado: '#7FB2E5', reunion: '#B49BE8', propuesta: '#E5A45F', cliente: '#16C172', descartado: '#8A867B' };
 const ALICANTE = [38.3452, -0.4810];
@@ -642,11 +642,11 @@ function vBandeja() {
 }
 /* ---------- precios de mercado triangulados (solo consulta, 20-12-2026) ---------- */
 const PM = [
-  { n: 'SEO local: puesta a punto', d: 'Ficha de Google y Apple Maps, pago único', r: [250, 450], c: 350, a: [290, 290], at: '290 €', p: 290, pt: '290 €', est: 'ok' },
+  { n: 'SEO local: puesta a punto', d: 'Ficha de Google y Apple Maps, pago único', r: [250, 450], c: 350, a: [350, 350], at: '350 €', p: 290, pt: '290 €', est: 'ok', badge: 'Aplicado ✓ (rebaja pequeña)' },
   { n: 'SEO local mensual', d: 'Ficha, reseñas, publicaciones e informe, sin permanencia', r: [150, 350], c: 250, a: [180, 180], at: '180 €/mes', p: 200, pt: '200 €/mes', est: 'pend' },
   { n: 'Web de presentación', d: '3–5 páginas, escaparate para negocio local', r: [800, 1800], c: 1200, a: [900, 1500], at: '900–1.500 €', p: 990, pt: 'desde 990 €', est: 'pend' },
   { n: 'Web profesional', d: '6–12 páginas, SEO básico y textos cuidados', r: [1800, 4000], c: 2800, a: [1800, 3500], at: '1.800–3.500 €', p: 1900, pt: 'desde 1.900 €', est: 'pend' },
-  { n: 'Web con reservas o tienda', d: 'Tienda pequeña o reservas con pagos y recordatorios', r: [1800, 4500], c: 3000, a: [2500, 2500], at: 'desde 2.500 €', p: 2500, pt: 'desde 2.500 €', est: 'ok' },
+  { n: 'Web con reservas o tienda', d: 'Tienda pequeña o reservas con pagos y recordatorios', r: [1800, 4500], c: 3000, a: [2800, 5500], at: '2.800–5.500 €', p: 2500, pt: 'desde 2.500 €', est: 'ok', badge: 'Aplicado ✓ (rebaja pequeña)' },
   { n: 'Mantenimiento web', d: 'Actualizaciones, copias y soporte básico', r: [40, 90], c: 60, a: [45, 45], at: '45 €/mes', p: 49, pt: '49 €/mes', est: 'pend' },
   { n: 'Idioma adicional', d: 'Traducción revisada y SEO, hasta 5 páginas', r: [300, 600], c: 450, a: [250, 250], at: 'desde 250 €', p: 390, pt: '390 €/idioma', est: 'pend' },
   { n: 'Logotipo e identidad', d: 'Logo, colores, tipografías y guía breve', r: [450, 1000], c: 700, a: [350, 800], at: '350–800 €', p: 590, pt: '590 €', est: 'pend' },
@@ -663,11 +663,11 @@ function pmBarra(s) {
   return `<div class="pm-bar" role="img" aria-label="Mercado ${pmNum(s.r[0])} a ${pmNum(s.r[1])} euros, valor central ${pmNum(s.c)}, tu precio ${s.at}, propuesta ${s.pt}"><i class="pm-rango" style="left:${x(s.r[0])};width:calc(${x(s.r[1])} - ${x(s.r[0])})"></i><i class="pm-central" style="left:${x(s.c)}"></i>${actual}${prop}</div><div class="pm-escala"><span>0 €</span><span>${pmNum(Math.round(max / 100) * 100)} €</span></div>`;
 }
 function pmTarjeta(s) {
-  const badge = s.est === 'ok' ? '<span class="est est-cliente">Aplicado ✓</span>' : s.est === 'pend' ? '<span class="est est-nuevo">Propuesta pendiente</span>' : '<span class="est est-prospecto">Mantener</span>';
+  const badge = s.badge ? `<span class="est est-cliente">${esc(s.badge)}</span>` : s.est === 'ok' ? '<span class="est est-cliente">Aplicado ✓</span>' : s.est === 'pend' ? '<span class="est est-nuevo">Propuesta pendiente</span>' : '<span class="est est-prospecto">Mantener</span>';
   return `<div class="pm-card"><div class="pm-top"><div><h3>${esc(s.n)}</h3><div class="d">${esc(s.d)}</div></div>${badge}</div>${pmBarra(s)}<div class="pm-filas"><div><span>Mercado (rango · central)</span><b>${pmNum(s.r[0])}–${pmNum(s.r[1])} € · ${pmNum(s.c)} €</b></div><div><span>Tu precio</span><b>${esc(s.at)}</b></div><div><span>Propuesta «un poco por debajo»</span><b>${esc(s.pt)}</b></div></div></div>`;
 }
 function vPrecios() {
-  const apps = { n: 'Apps para negocios locales', d: 'App sencilla: reservas/pedidos, notificaciones, panel básico y publicación en tiendas', r: [5000, 15000], c: 7000, a: [6000, 12000], at: 'sencilla desde 6.000 € · a medida desde 12.000 €', p: 6000, pt: 'desde 6.000 €', est: 'ok' };
+  const apps = { n: 'Apps para negocios locales', d: 'App sencilla: reservas/pedidos, notificaciones, panel básico y publicación en tiendas', r: [5000, 15000], c: 7000, a: [7500, 7500], at: 'desde 7.500 €', p: 6000, pt: 'sencilla desde 6.000 € · a medida desde 12.000 €', est: 'ok' };
   const fuentes = [
     ['Alicante Developers', 'Precios web, SEO local y calculadora de apps (Alicante)', 'https://alicantedevelopers.com/precios/'],
     ['Web Coders', 'SEO local y puesta a punto en Alicante', 'https://webcoders.es/servicios/seo-local'],
@@ -685,13 +685,13 @@ function vPrecios() {
     ['Malt', 'Tarifas freelance de desarrollo móvil', 'https://www.malt.com/es-es/a/freelance/tech/mobile-developer']
   ];
   marco('Precios de mercado', 'Triangulación · 20-12-2026', `
-    <div class="sig"><b style="display:block;font:700 16px var(--hd)">Tu precio frente al mercado</b><span class="meta" style="font-size:13.5px">Precios sin IVA. 8 de 10 servicios están en línea o por debajo del mercado. Ya aplicado en tu web: puesta a punto 290 €, reservas/tienda desde 2.500 € y apps desde 6.000 €. La variante completa sigue pendiente de tu decisión.</span></div>
+    <div class="sig"><b style="display:block;font:700 16px var(--hd)">Tu precio frente al mercado</b><span class="meta" style="font-size:13.5px">Precios sin IVA. Los precios volvieron a los originales, con una rebaja pequeña solo en los tres que estaban por encima del mercado: puesta a punto 350 €, reservas/tienda 2.800–5.500 € y apps desde 7.500 €. La propuesta «un poco por debajo» (290 €, desde 2.500 €, apps 6.000/12.000 €) queda como alternativa pendiente de tu decisión.</span></div>
     <div class="pm-leyenda"><span><i style="background:color-mix(in srgb,var(--g) 32%,transparent)"></i>Rango de mercado</span><span><i style="background:var(--oro);border-radius:2px;width:3px;height:12px"></i>Valor central</span><span><i style="background:var(--g)"></i>Tu precio</span><span><i style="background:var(--card);border:2px solid var(--oro);width:7px;height:7px"></i>Propuesta</span></div>
     <div class="sec"><h2>Servicios web y SEO local</h2><span class="n">10 servicios</span></div>
     ${PM.map(pmTarjeta).join('')}
     <div class="sec"><h2>Apps</h2><span class="n">aplicado ✓</span></div>
-    <div class="pm-card"><div class="pm-top"><div><h3>${esc(apps.n)}</h3><div class="d">${esc(apps.d)}</div></div><span class="est est-cliente">Aplicado ✓</span></div>${pmBarra(apps)}<div class="pm-filas"><div><span>Mercado freelance (rango · central)</span><b>5.000–15.000 € · ≈7.000 €</b></div><div><span>Tu precio</span><b>Sencilla desde 6.000 €</b></div><div><span>App a medida (pagos, integraciones, roles)</span><b>desde 12.000 €</b></div></div>
-    <ul class="pm-notas"><li><b>Por tecnología:</b> nativa iOS+Android 25.000–100.000 €; híbrida (Flutter/React Native) 8.000–35.000 €, en freelance sencillo 5.000–12.000 €; PWA 3.000–12.000 €.</li><li><b>Costes anuales:</b> Apple 99 USD/año; Google Play 25 USD una sola vez; mantenimiento 10–20 % del coste inicial (700–1.400 €/año en una app de 7.000 €); servidor 20–300 €/mes.</li><li>Tu «desde 6.000 €» queda un 14 % bajo el valor central freelance de 7.000 €; el «desde 12.000 €» a medida queda bajo el tramo de gestión de agencia (15.000–30.000 €).</li></ul></div>
+    <div class="pm-card"><div class="pm-top"><div><h3>${esc(apps.n)}</h3><div class="d">${esc(apps.d)}</div></div><span class="est est-cliente">Aplicado ✓</span></div>${pmBarra(apps)}<div class="pm-filas"><div><span>Mercado freelance (rango · central)</span><b>5.000–15.000 € · ≈7.000 €</b></div><div><span>Tu precio</span><b>desde 7.500 €</b></div><div><span>Propuesta «un poco por debajo»</span><b>sencilla desde 6.000 € · a medida desde 12.000 €</b></div></div>
+    <ul class="pm-notas"><li><b>Por tecnología:</b> nativa iOS+Android 25.000–100.000 €; híbrida (Flutter/React Native) 8.000–35.000 €, en freelance sencillo 5.000–12.000 €; PWA 3.000–12.000 €.</li><li><b>Costes anuales:</b> Apple 99 USD/año; Google Play 25 USD una sola vez; mantenimiento 10–20 % del coste inicial (700–1.400 €/año en una app de 7.000 €); servidor 20–300 €/mes.</li><li>Tu «desde 7.500 €» (rebaja pequeña desde 8.000 €) queda junto al valor central freelance de 7.000 €; la propuesta alternativa «un poco por debajo» es sencilla desde 6.000 € (14 % bajo el central) y a medida desde 12.000 €, bajo el tramo de gestión de agencia (15.000–30.000 €).</li></ul></div>
     <div class="sec"><h2>Fuentes</h2><span class="n">20-12-2026</span></div>
     <div class="lista pm-fuentes">${fuentes.map(([t, s, u]) => `<a href="${u}" target="_blank" rel="noopener"><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></a>`).join('')}</div>
     <p class="meta" style="font-size:12.5px;margin:16px 2px 0">Triangulación del 20-12-2026 con tarifas públicas 2025–2026 de Alicante y España (mínimo 3 fuentes por servicio). Verificadas en vivo ese día: Alicante Developers, Web Coders y MARKGO (web/SEO); Tonwy, Abridev y Tomás GTC (apps). Los valores centrales excluyen opciones «hazlo tú mismo» y traducción automática sin revisión. Esta sección es solo de consulta: no cambia los precios de tu web.</p>`, { atras: true });
