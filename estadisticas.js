@@ -14,6 +14,7 @@
   if (ref && ref === h) return; /* cambio de idioma o de página dentro de la web: ya contada */
 
   var q = location.search, origen = 'directo';
+  if (/utm_campaign=perfil-google/i.test(q)) origen = 'maps';
   if (/[?&](qr|utm_source=qr)\b/i.test(q)) origen = 'qr';
   else if (/maps\.|google\.[a-z.]+\/maps/i.test(ref + document.referrer)) origen = 'maps';
   else if (/google\./i.test(ref)) origen = 'google';

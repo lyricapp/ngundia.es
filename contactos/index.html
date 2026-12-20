@@ -622,7 +622,8 @@ function bannerBandeja() {
   if (!SOL.nuevas) return '';
   return `<a class="fila sol-nueva" href="#bandeja" style="margin-top:12px"><span class="av" style="color:var(--g)">${I.bandeja}</span><span class="tx"><div class="t">${SOL.nuevas} ${SOL.nuevas === 1 ? 'solicitud nueva' : 'solicitudes nuevas'} de revisión</div><div class="s">De tu web, esperando en la bandeja</div></span><span class="est est-cliente">Ver</span></a>`;
 }
-const filaSol = x => `<a class="fila ${x.estado === 'nueva' ? 'sol-nueva' : ''}" href="#solicitud/${x.id}"><span class="av">${esc(iniciales(x.nombre))}</span><span class="tx"><div class="t">${esc(x.negocio || x.nombre)}</div><div class="s">${esc([x.nombre, x.ciudad, fRel(x.creado_en)].filter(Boolean).join(' · '))}</div></span><span class="est est-${x.estado === 'nueva' ? 'cliente' : x.estado === 'leida' ? 'nuevo' : 'prospecto'}">${SOL_EST[x.estado] || x.estado}</span></a>`;
+const solOrigen = x => { const o = (x.origen || '').toLowerCase(); if (!o || o === 'web') return 'Web'; if (o.indexOf('perfil-google') > -1 || o.indexOf('google') === 0 || o === 'maps') return 'Google Maps'; return x.origen; };
+const filaSol = x => `<a class="fila ${x.estado === 'nueva' ? 'sol-nueva' : ''}" href="#solicitud/${x.id}"><span class="av">${esc(iniciales(x.nombre))}</span><span class="tx"><div class="t">${esc(x.negocio || x.nombre)}</div><div class="s">${esc([x.nombre, x.ciudad, fRel(x.creado_en), solOrigen(x) !== 'Web' ? solOrigen(x) : ''].filter(Boolean).join(' · '))}</div></span><span class="est est-${x.estado === 'nueva' ? 'cliente' : x.estado === 'leida' ? 'nuevo' : 'prospecto'}">${SOL_EST[x.estado] || x.estado}</span></a>`;
 function vBandeja() {
   const F = [['todas', 'Todas'], ['nueva', 'Nuevas'], ['leida', 'Leídas'], ['atendida', 'Atendidas']];
   const chips = F.map(([k, t]) => `<button type="button" class="chip ${SOL.filtro === k ? 'on' : ''}" data-solf="${k}">${t}<i>${k === 'todas' ? SOL.lista.length : SOL.lista.filter(x => x.estado === k).length}</i></button>`).join('');
@@ -712,6 +713,7 @@ function vSolicitud(id) {
       ${fila('Correo', esc(x.correo || ''))}
       ${x.web ? fila('Web', `<a href="${esc(/^https?:\/\//i.test(x.web) ? x.web : 'https://' + x.web)}" target="_blank" rel="noopener">${esc(x.web)}</a>`) : ''}
       ${fila('Idioma de la web', esc((x.idioma || 'es').toUpperCase()))}
+      ${fila('Origen', esc(solOrigen(x)))}
       ${x.mensaje ? `<div class="fila"><span class="tx"><div class="s">Mensaje</div><div class="sol-msg" style="margin-top:2px">${esc(x.mensaje)}</div></span></div>` : ''}
     </div>
     <div class="rapidas" style="margin-top:14px">
@@ -732,7 +734,7 @@ async function solACliente(id) {
   const ya = D.clientes.find(c => c.nombre.toLowerCase() === (x.negocio || '').toLowerCase());
   if (ya) { toast('Ese negocio ya está en tus clientes.', 'Ver', () => { location.hash = 'cliente/' + ya.id; }); return; }
   try {
-    const cl = await API.crear('clientes', { nombre: x.negocio || x.nombre, sector: SECTORES.includes(x.sector) ? x.sector : '', estado: 'nuevo', ciudad: x.ciudad || 'Alicante', web: x.web || '', direccion: '', telefono_negocio: x.telefono || '', origen: 'formulario', notas: 'Solicitud de revisión gratis desde la web.' + (x.mensaje ? ' ' + x.mensaje : '') });
+    const cl = await API.crear('clientes', { nombre: x.negocio || x.nombre, sector: SECTORES.includes(x.sector) ? x.sector : '', estado: 'nuevo', ciudad: x.ciudad || 'Alicante', web: x.web || '', direccion: '', telefono_negocio: x.telefono || '', origen: 'formulario', notas: 'Solicitud de revisión gratis desde la web' + (solOrigen(x) === 'Google Maps' ? ' (llegó desde Google Maps)' : '') + '.' + (x.mensaje ? ' ' + x.mensaje : '') });
     await API.crear('contactos', { cliente_id: cl.id, nombre: x.nombre, telefono: x.telefono || '', correo: x.correo || '', principal: true });
     await API.cambiarSolicitud(id, { estado: 'atendida', leida_en: x.leida_en || new Date().toISOString() });
     toast('Guardado en clientes.'); location.hash = 'cliente/' + cl.id;

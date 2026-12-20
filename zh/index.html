@@ -913,6 +913,7 @@ footer a:active,footer a.ln-press{transform:translateY(1px)}
   dlg.querySelector('[data-cerrar]').onclick=cerrarDlg;
   dlg.addEventListener('click',function(e){ if(e.target===dlg) cerrarDlg(); });
   dlg.addEventListener('cancel',function(e){ e.preventDefault(); cerrarDlg(); });
+  var ORIGEN='web'; try{ var _q=new URLSearchParams(location.search), _us=(_q.get('utm_source')||'').toLowerCase(), _um=(_q.get('utm_medium')||'').toLowerCase(), _uc=(_q.get('utm_campaign')||'').toLowerCase(), _rf=(_q.get('ref')||'').toLowerCase(); if(_us||_um||_uc) ORIGEN=[_us,_um,_uc].filter(Boolean).join('/').slice(0,120); else if(_rf) ORIGEN=_rf.slice(0,120); if(ORIGEN!=='web') sessionStorage.setItem('lnOrigen',ORIGEN); else ORIGEN=sessionStorage.getItem('lnOrigen')||'web'; }catch(e){}
   var f=document.getElementById('lead'), fin=document.getElementById('lead-fin'), est=f.querySelector('.estado'), t0=Date.now(), env=false;
   f.addEventListener('input',function(e){ e.target.classList.remove('mal'); est.textContent=''; });
   f.addEventListener('submit',function(e){
@@ -925,9 +926,10 @@ footer a:active,footer a.ln-press{transform:translateY(1px)}
     if(((d.mensaje||'').match(/https?:\/\//gi)||[]).length>3){ listo(false); return; }
     env=true; var b=f.querySelector('[type=submit]'); b.setAttribute('data-txt',b.textContent); b.disabled=true; est.textContent=TX('f3');
     if(location.protocol==='file:'||location.hostname==='localhost'){ setTimeout(function(){ listo(true); },500); return; }
-    var fila={nombre:d.nombre,negocio:d.negocio,ciudad:d.ciudad||null,contacto:d.telefono+' · '+d.correo,telefono:d.telefono,correo:d.correo,servicio:d.servicio,sector:d.sector,web:d.web||null,mensaje:d.mensaje||null,idioma:(document.documentElement.lang||'es').slice(0,2).toLowerCase(),estado:'nueva'};
-    fetch(SB_URL+'/rest/v1/solicitudes_revision',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,Prefer:'return=minimal'},body:JSON.stringify(fila)})
-      .then(function(r){ if(r.ok) listo(false); else throw 0; })
+    var fila={nombre:d.nombre,negocio:d.negocio,ciudad:d.ciudad||null,contacto:d.telefono+' · '+d.correo,telefono:d.telefono,correo:d.correo,servicio:d.servicio,sector:d.sector,web:d.web||null,mensaje:d.mensaje||null,idioma:(document.documentElement.lang||'es').slice(0,2).toLowerCase(),origen:ORIGEN,estado:'nueva'};
+    function enviar(fl){ return fetch(SB_URL+'/rest/v1/solicitudes_revision',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,Prefer:'return=minimal'},body:JSON.stringify(fl)}); }
+    enviar(fila)
+      .then(function(r){ if(r.ok){ listo(false); return; } var f2=Object.assign({},fila); delete f2.origen; return enviar(f2).then(function(r2){ if(r2.ok) listo(false); else throw 0; }); })
       .catch(function(){ env=false; b.disabled=false; b.textContent=b.getAttribute('data-txt')||b.textContent; var t='Hola Lyon, soy '+d.nombre+' ('+d.negocio+'). Quiero la revisión gratis.'+(d.mensaje?' '+d.mensaje:''); est.innerHTML=TX('f4')+' <a href="tel:+34613875833">+34 613 875 833</a> · <a href="https://wa.me/34613875833?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener">WhatsApp</a>'; });
   });
   function listo(prueba){ var b=f.querySelector('[type=submit]'); if(b){ b.disabled=false; b.textContent=b.getAttribute('data-txt')||b.textContent; } est.textContent=''; f.reset(); [].forEach.call(f.elements,function(el){ if(el.classList) el.classList.remove('mal'); }); env=false; t0=Date.now(); f.hidden=true; fin.hidden=false; fin.querySelector('.prueba').hidden=!prueba; fin.focus({preventScroll:true}); }

@@ -141,3 +141,10 @@ grant select, insert, update, delete on public.push_subs to authenticated;
 -- Comprobación rápida (debe devolver las dos tablas):
 -- select table_name from information_schema.tables
 --  where table_schema = 'public' and table_name in ('solicitudes_revision', 'push_subs');
+
+-- ---------- Origen de la solicitud (Google Maps, QR, etc.) ----------
+-- Columna añadida el 2026-12-20: la web envía el origen de la visita
+-- (parámetros utm_* o ref; «web» si no hay marca) y el panel lo muestra
+-- como etiqueta, p. ej. «Google Maps» para el perfil de empresa.
+alter table public.solicitudes_revision
+  add column if not exists origen text check (char_length(origen) <= 120);
