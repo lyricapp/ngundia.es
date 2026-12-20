@@ -1,5 +1,5 @@
 /* Guarda la estructura del panel para que abra rápido. Los datos nunca se guardan aquí: siempre se piden a Supabase con tu sesión. */
-const CACHE = 'contactos-v6';
+const CACHE = 'contactos-v7';
 const BASE = ['./', 'index.html', 'supabase.js', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png', 'leaflet.js', 'leaflet.css'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
